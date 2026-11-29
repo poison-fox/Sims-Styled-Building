@@ -80,4 +80,50 @@ return function(test: (string, () -> ()) -> ())
 		x, z = Grid.rayToPlaneY(0, 10, 0, 0, 1, 0, 0)
 		assert(x == nil and z == nil, "pointing up")
 	end)
+
+	test("rectBounds orders corners in every drag direction", function()
+		local cases = {
+			{ 0, 0, 2, 3 },
+			{ 2, 3, 0, 0 },
+			{ 2, 0, 0, 3 },
+			{ 0, 3, 2, 0 },
+		}
+		for _, c in cases do
+			local a, b, cc, d = Grid.rectBounds(c[1], c[2], c[3], c[4])
+			assert(a == 0 and b == 0 and cc == 2 and d == 3, "bounds for " .. table.concat(c, ","))
+		end
+	end)
+
+	test("rectTiles covers the whole rectangle once", function()
+		local tiles = Grid.rectTiles(2, 3, 0, 0)
+		assert(#tiles == 12, "3 x 4 = 12 tiles, got " .. #tiles)
+		local seen = {}
+		for _, t in tiles do
+			local k = t.x .. "," .. t.z
+			assert(not seen[k], "duplicate " .. k)
+			assert(t.x >= 0 and t.x <= 2 and t.z >= 0 and t.z <= 3, "out of range " .. k)
+			seen[k] = true
+		end
+	end)
+
+	test("rectTiles single tile and negative tiles", function()
+		local one = Grid.rectTiles(-1, -1, -1, -1)
+		assert(#one == 1 and one[1].x == -1 and one[1].z == -1, "single tile")
+		assert(#Grid.rectTiles(-2, -2, -1, -1) == 4, "negative 2x2")
+	end)
+
+	test("rectWorld gives center and size of the area", function()
+		local cx, cz, sx, sz = Grid.rectWorld(grid, 0, 0, 0, 0)
+		assert(cx == 2 and cz == 2 and sx == 4 and sz == 4, "single tile")
+		cx, cz, sx, sz = Grid.rectWorld(grid, -1, 0, 1, 2)
+		assert(cx == 2 and cz == 6 and sx == 12 and sz == 12, "3x3 from -1")
+		cx, cz, sx, sz = Grid.rectWorld(offset, 0, 0, 1, 0)
+		assert(cx == 14 and cz == 0 and sx == 8 and sz == 4, "offset 2x1")
+	end)
+
+	test("rectWorld center matches tileCenter for one tile", function()
+		local cx, cz = Grid.rectWorld(offset, 3, -2, 3, -2)
+		local tx, tz = Grid.tileCenter(offset, 3, -2)
+		assert(cx == tx and cz == tz, "same center")
+	end)
 end

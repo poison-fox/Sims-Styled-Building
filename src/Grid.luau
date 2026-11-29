@@ -36,6 +36,39 @@ function Grid.vertexPosition(grid: GridSpec, vx: number, vz: number): (number, n
 	return grid.originX + vx * s, grid.originZ + vz * s
 end
 
+export type Tile = { x: number, z: number }
+
+-- Two corner tiles (any order) -> inclusive bounds minX, minZ, maxX, maxZ.
+function Grid.rectBounds(ax: number, az: number, bx: number, bz: number): (number, number, number, number)
+	return math.min(ax, bx), math.min(az, bz), math.max(ax, bx), math.max(az, bz)
+end
+
+-- Every tile in the rectangle between two corner tiles (inclusive, any order).
+function Grid.rectTiles(ax: number, az: number, bx: number, bz: number): { Tile }
+	local minX, minZ, maxX, maxZ = Grid.rectBounds(ax, az, bx, bz)
+	local tiles = {}
+	for x = minX, maxX do
+		for z = minZ, maxZ do
+			table.insert(tiles, { x = x, z = z })
+		end
+	end
+	return tiles
+end
+
+-- Inclusive tile bounds -> world center (x, z) and size (x, z) of the covered area.
+function Grid.rectWorld(
+	grid: GridSpec,
+	minX: number,
+	minZ: number,
+	maxX: number,
+	maxZ: number
+): (number, number, number, number)
+	local s = grid.tileSize
+	local sizeX = (maxX - minX + 1) * s
+	local sizeZ = (maxZ - minZ + 1) * s
+	return grid.originX + minX * s + sizeX / 2, grid.originZ + minZ * s + sizeZ / 2, sizeX, sizeZ
+end
+
 -- Intersect a ray with the horizontal plane y = planeY.
 -- Returns the hit (x, z), or nil if the ray is parallel to or points away from the plane.
 function Grid.rayToPlaneY(

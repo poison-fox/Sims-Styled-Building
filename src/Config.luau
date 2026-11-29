@@ -24,13 +24,22 @@ Config.Grid = {
 	originZ = 0,
 }
 
+-- Output folder: all built parts go in Workspace/<BuildFolderName>
+Config.BuildFolderName = "Build"
+
 -- Floors
 Config.FloorThickness = 1
+Config.FloorColor = { r = 163, g = 162, b = 165 }
+Config.FloorMaterial = "SmoothPlastic"
 
 -- Preview
 Config.PreviewColor = { r = 80, g = 170, b = 255 }
 Config.PreviewMaterial = "SmoothPlastic"
 Config.PreviewTransparency = 0.6
-Config.VertexMarkerSize = 0.6
+Config.PreviewInflate = 0.05 -- extra size so the preview doesn't z-fight with placed parts
+
+-- Panel
+Config.PanelButtonHeight = 32
+Config.PanelPadding = 8
 
 return Config

@@ -23,7 +23,22 @@ Rebuild the plugin, restart Studio. Preview is active while the panel is open (m
 - [x] No errors in the Output window.
 
 ## Step 3: Floor tool
-_Not built yet._
+Rebuild the plugin, restart Studio, open the panel.
+- [x] Panel shows a **Floor** button. Moving the mouse before clicking it shows no preview.
+- [x] Click **Floor**: the button highlights, and a translucent blue tile follows the mouse.
+- [x] Click **Floor** again: tool turns off, preview disappears.
+- [x] Click-drag a 3×3 area: the preview stretches over the whole rectangle while dragging.
+- [x] Release: **one** grey 12×1×12 part named `Floor` appears directly in `Workspace/Build` (the folder is created automatically; no subfolders).
+- [x] Drag in each of the four directions (e.g. bottom-right to top-left): works the same.
+- [x] A single click (no drag) places one 4×1×4 tile.
+- [x] Overlap: start a drag on the middle tile of the 3×3 and end it one tile past the opposite corner (another 3×3, overlapping 2×2). Only the 5 new tiles get parts, as **2** parts (an L), with nothing stacked on the old floor. No warning yet; that comes in step 7.
+- [x] Ctrl+Z removes the last placement; Ctrl+Y brings it back. Then drag over the same area: no duplicates.
+- [x] Delete a floor part by hand in Explorer, then drag over its spot: a floor is placed there again.
+- [x] Save, close and reopen the place, then drag over existing floors: no duplicates.
+- [x] Picking a Studio tool (e.g. Move) turns the Floor tool off (button un-highlights).
+- [x] Closing the panel turns the Floor tool off.
+- [x] Panel looks right in both light and dark Studio theme.
+- [x] No errors in the Output window.
 
 ## Step 4: Wall tool (Centered)
 _Not built yet._

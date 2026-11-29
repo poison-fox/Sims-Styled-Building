@@ -33,7 +33,7 @@ Roblox Studio plugin for building walls and floors on a grid. Built with Rojo, w
 
 ### Floors (grid-based)
 - Floor tool: click and drag a rectangle of tiles; a translucent preview shows the area.
-- Release to place one floor part per tile (default 1 stud thick).
+- Release to place floor parts (default 1 stud thick). New tiles are merged into as few rectangles as practical (greedy), one part per rectangle; a full rectangle drag = 1 part. Existing parts are never re-merged. Data is still stored per tile.
 - Tiles that already have a floor are skipped, and the user gets a warning.
 
 ### Walls (edge-based)
@@ -55,7 +55,7 @@ Roblox Studio plugin for building walls and floors on a grid. Built with Rojo, w
 - Toolbar button opens a dock panel with: Floor, Wall, Erase tool buttons and the alignment mode toggle.
 
 ### Output
-- Parts go in `Workspace/Build/Floors` and `Workspace/Build/Walls`.
+- All parts (floors and walls) go in one folder: `Workspace/Build` (no subfolders). Parts are identified by attributes (`Kind`, tile coordinates).
 
 ## Out of scope for v0
 Custom textures and sizes in the UI, grid customization in the UI, corner fixing, undo, doors/windows, rooms, paint, multiple stories, roofs, stairs, Sims-style bottom bar.
