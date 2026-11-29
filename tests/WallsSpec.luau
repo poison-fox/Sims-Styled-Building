@@ -85,25 +85,25 @@ return function(test: (string, () -> ()) -> ())
 	end)
 
 	test("edgesOf round-trips through runs", function()
-		local run = { axis = "Z" :: Walls.Axis, line = -2, from = 1, to = 4, side = 0 }
+		local run = { axis = "Z" :: Walls.Axis, line = -2, from = 1, to = 4, offset = 0 }
 		local e = Walls.edgesOf(run)
 		assert(#e == 4 and e[1].x == -2 and e[1].z == 1 and e[4].z == 4, "edges")
 		local back = Walls.runs(e)
 		assert(#back == 1 and back[1].from == 1 and back[1].to == 4 and back[1].line == -2, "round trip")
 	end)
 
-	test("box (side 0) for an X run straddles the edge line", function()
-		local run = { axis = "X" :: Walls.Axis, line = 0, from = 0, to = 2, side = 0 }
+	test("box (offset 0) for an X run straddles the edge line", function()
+		local run = { axis = "X" :: Walls.Axis, line = 0, from = 0, to = 2, offset = 0 }
 		assertBox("X run", { Walls.box(grid, run, 12, 0.5, 0) }, { 6, 6, 0, 12, 12, 0.5 })
 	end)
 
-	test("box (side 0) for a Z run, negative positions", function()
-		local run = { axis = "Z" :: Walls.Axis, line = 1, from = -1, to = 0, side = 0 }
+	test("box (offset 0) for a Z run, negative positions", function()
+		local run = { axis = "Z" :: Walls.Axis, line = 1, from = -1, to = 0, offset = 0 }
 		assertBox("Z run", { Walls.box(grid, run, 12, 0.5, 0) }, { 4, 6, 0, 0.5, 12, 8 })
 	end)
 
-	test("box (side 0) respects grid origin and base height", function()
-		local run = { axis = "X" :: Walls.Axis, line = 1, from = 0, to = 0, side = 0 }
+	test("box (offset 0) respects grid origin and base height", function()
+		local run = { axis = "X" :: Walls.Axis, line = 1, from = 0, to = 0, offset = 0 }
 		assertBox("offset", { Walls.box(offset, run, 10, 1, 5) }, { 12, 10, 2, 4, 10, 1 })
 	end)
 
@@ -147,47 +147,73 @@ return function(test: (string, () -> ()) -> ())
 		assert(Walls.edgeSide(x0, floorsAt({ { 0, 0 }, { 0, -1 } })) == 0, "floor on both sides -> centered")
 	end)
 
-	test("sideFor: Centered ignores floors, EdgeAligned uses them", function()
+	test("offsetFor: Centered ignores floors; outer shifts away from the floor; inner shifts into it", function()
 		local e: Walls.Edge = { axis = "X", x = 0, z = 0 }
-		local floors = floorsAt({ { 0, 0 } })
-		assert(Walls.sideFor("Centered", floors)(e) == 0, "centered")
-		assert(Walls.sideFor("EdgeAligned", floors)(e) == 1, "edge aligned")
+		local floors = floorsAt({ { 0, 0 } }) -- floor on +Z
+		assert(Walls.offsetFor("Centered", floors)(e) == 0, "centered")
+		assert(Walls.offsetFor("EdgeAligned", floors)(e) == -1, "outer: away (-Z)")
+		assert(Walls.offsetFor("InnerEdge", floors)(e) == 1, "inner: into floor (+Z)")
+		local none = floorsAt({})
+		local both = floorsAt({ { 0, 0 }, { 0, -1 } })
+		for _, mode in { "EdgeAligned", "InnerEdge" } :: { Walls.AlignMode } do
+			assert(Walls.offsetFor(mode, none)(e) == 0, mode .. ": no floor -> centered")
+			assert(Walls.offsetFor(mode, both)(e) == 0, mode .. ": floor on both sides -> centered")
+		end
 	end)
 
-	test("runs split where the floor side changes", function()
+	test("nextAlignMode cycles Centered -> EdgeAligned -> InnerEdge -> Centered", function()
+		assert(Walls.nextAlignMode("Centered") == "EdgeAligned", "1")
+		assert(Walls.nextAlignMode("EdgeAligned") == "InnerEdge", "2")
+		assert(Walls.nextAlignMode("InnerEdge") == "Centered", "3")
+	end)
+
+	test("runs split where the offset changes", function()
 		-- along the bottom edge of a 3x3 room, one tile past each end
-		local runs = Walls.runs(Walls.path(-1, 0, 4, 0), Walls.sideFor("EdgeAligned", room3x3()))
+		local runs = Walls.runs(Walls.path(-1, 0, 4, 0), Walls.offsetFor("EdgeAligned", room3x3()))
 		assert(#runs == 3, "3 runs, got " .. #runs)
-		assert(runs[1].from == -1 and runs[1].to == -1 and runs[1].side == 0, "left overhang centered")
-		assert(runs[2].from == 0 and runs[2].to == 2 and runs[2].side == 1, "along the floor")
-		assert(runs[3].from == 3 and runs[3].to == 3 and runs[3].side == 0, "right overhang centered")
+		assert(runs[1].from == -1 and runs[1].to == -1 and runs[1].offset == 0, "left overhang centered")
+		assert(runs[2].from == 0 and runs[2].to == 2 and runs[2].offset == -1, "along the floor")
+		assert(runs[3].from == 3 and runs[3].to == 3 and runs[3].offset == 0, "right overhang centered")
 	end)
 
-	test("runs without a side function are all centered", function()
+	test("runs without an offset function are all centered", function()
 		local runs = Walls.runs(Walls.path(0, 0, 3, 0))
-		assert(#runs == 1 and runs[1].side == 0, "one centered run")
+		assert(#runs == 1 and runs[1].offset == 0, "one centered run")
 	end)
+
+	local function roomWalls(mode: Walls.AlignMode): { { number } }
+		local offsetOf = Walls.offsetFor(mode, room3x3())
+		local out = {}
+		for _, p in { { 0, 0, 3, 0 }, { 0, 3, 3, 3 }, { 0, 0, 0, 3 }, { 3, 0, 3, 3 } } do
+			local runs = Walls.runs(Walls.path(p[1], p[2], p[3], p[4]), offsetOf)
+			assert(#runs == 1, "one run per side")
+			table.insert(out, { Walls.box(grid, runs[1], 12, 0.5, 0) })
+		end
+		return out
+	end
 
 	test("EdgeAligned: all four walls of a 3x3 room sit outside the floor", function()
-		local sideOf = Walls.sideFor("EdgeAligned", room3x3())
-		local function wall(ax: number, az: number, bx: number, bz: number): { number }
-			local runs = Walls.runs(Walls.path(ax, az, bx, bz), sideOf)
-			assert(#runs == 1, "one run per side")
-			return { Walls.box(grid, runs[1], 12, 0.5, 0) }
-		end
-		assertBox("bottom (z = 0)", wall(0, 0, 3, 0), { 6, 6, -0.25, 12, 12, 0.5 })
-		assertBox("top (z = 12)", wall(0, 3, 3, 3), { 6, 6, 12.25, 12, 12, 0.5 })
-		assertBox("left (x = 0)", wall(0, 0, 0, 3), { -0.25, 6, 6, 0.5, 12, 12 })
-		assertBox("right (x = 12)", wall(3, 0, 3, 3), { 12.25, 6, 6, 0.5, 12, 12 })
+		local w = roomWalls("EdgeAligned")
+		assertBox("bottom (z = 0)", w[1], { 6, 6, -0.25, 12, 12, 0.5 })
+		assertBox("top (z = 12)", w[2], { 6, 6, 12.25, 12, 12, 0.5 })
+		assertBox("left (x = 0)", w[3], { -0.25, 6, 6, 0.5, 12, 12 })
+		assertBox("right (x = 12)", w[4], { 12.25, 6, 6, 0.5, 12, 12 })
 	end)
 
-	test("EdgeAligned: inner face is flush with the edge line", function()
-		local thickness = 0.5
-		local run = { axis = "X" :: Walls.Axis, line = 2, from = 0, to = 0, side = 1 }
-		local _, _, cz, _, _, sz = Walls.box(grid, run, 12, thickness, 0)
-		assert(near(cz + sz / 2, 8), "inner (+Z) face at z = 8")
-		run.side = -1
-		_, _, cz, _, _, sz = Walls.box(grid, run, 12, thickness, 0)
-		assert(near(cz - sz / 2, 8), "inner (-Z) face at z = 8")
+	test("InnerEdge: all four walls of a 3x3 room sit inside the floor", function()
+		local w = roomWalls("InnerEdge")
+		assertBox("bottom (z = 0)", w[1], { 6, 6, 0.25, 12, 12, 0.5 })
+		assertBox("top (z = 12)", w[2], { 6, 6, 11.75, 12, 12, 0.5 })
+		assertBox("left (x = 0)", w[3], { 0.25, 6, 6, 0.5, 12, 12 })
+		assertBox("right (x = 12)", w[4], { 11.75, 6, 6, 0.5, 12, 12 })
+	end)
+
+	test("offset +1 / -1 puts one wall face exactly on the edge line", function()
+		local run = { axis = "Z" :: Walls.Axis, line = 2, from = 0, to = 0, offset = 1 }
+		local cx, _, _, sx = Walls.box(grid, run, 12, 0.5, 0)
+		assert(near(cx - sx / 2, 8), "offset +1: -X face at x = 8")
+		run.offset = -1
+		cx, _, _, sx = Walls.box(grid, run, 12, 0.5, 0)
+		assert(near(cx + sx / 2, 8), "offset -1: +X face at x = 8")
 	end)
 end

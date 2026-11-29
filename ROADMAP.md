@@ -7,7 +7,13 @@ When a step is built, shrink its section to a short "Built as planned" or "Chang
 Built. See `CLAUDE.md` for the spec and `HANDOFF.md` for decisions.
 
 ## Step 5: EdgeAligned mode
-Built as planned. Toggle starts from `Config.AlignmentMode`; walls placed before step 5 load as Centered (no `Side` attribute).
+Built as planned. Toggle starts from `Config.AlignmentMode`.
+
+## Step 5b: InnerEdge mode (added by request)
+Built and tested.
+- Third alignment mode: like EdgeAligned but the wall shifts **into** the floor (outer face flush with the floor edge). Same centered fallbacks.
+- Panel toggle cycles **Align: Centered → Align: Outer Edge → Align: Inner Edge**.
+- Walls now store `Offset` (shift direction: +1 / -1 / 0) instead of `Side`. Step 5 walls (`Side`) load as `Offset = -Side`; step 4 walls (neither) load as Centered.
 
 ## Step 6: Erase tool
 - Panel: an **Erase** button (one active tool at a time, like Floor / Wall).
@@ -16,7 +22,7 @@ Built as planned. Toggle starts from `Config.AlignmentMode`; walls placed before
   - Hovering a wall: a red preview box over the **one 4-stud edge segment** under the mouse.
 - Clicking erases just that tile / segment:
   - Floor: the clicked part is removed and its remaining tiles are re-merged into rectangles (e.g. 3×3 minus middle → 4-part ring).
-  - Wall: the clicked part is removed and its remaining edges become separate runs on each side of the gap, keeping their original alignment (`Side`).
+  - Wall: the clicked part is removed and its remaining edges become separate runs on each side of the gap, keeping their original alignment (`Offset`).
 - Each erase is one Ctrl+Z step; data stays in sync through the existing folder watcher.
 - `Core` (pure, Lune-tested): "which tile / edge did the hit point land on" and "what's left of a rect / run after removing one piece".
 - Not included: drag-to-erase an area.

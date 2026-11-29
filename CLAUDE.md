@@ -43,9 +43,11 @@ Roblox Studio plugin for building walls and floors on a grid. Built with Rojo, w
 - Wall tool: click a grid vertex and drag; a translucent preview of the wall follows the mouse.
 - Axis-aligned only (no diagonals). Each straight run of new edges is one part (split around existing walls).
 - Defaults: 12 studs tall, 0.5 thick. Bottom on the grid plane (`Grid.originY + WallBaseOffset`), so walls pass through the floor thickness.
-- Alignment mode: `Centered` | `EdgeAligned`
+- Alignment mode: `Centered` | `EdgeAligned` (outer edge) | `InnerEdge`, cycled with one panel toggle.
   - Centered: wall centered on the edge line, straddling both tiles.
-  - EdgeAligned: offset perpendicular to the edge by half its thickness, away from the floor, so its inner face is flush with the floor boundary. No floor on either side, or floor on both sides → Centered.
+  - EdgeAligned (outer): offset perpendicular to the edge by half its thickness, away from the floor, so its inner face is flush with the floor boundary.
+  - InnerEdge: same offset but into the floor, so its outer face is flush with the floor boundary.
+  - In both edge modes: no floor on either side, or floor on both sides → Centered.
   - Alignment is decided at placement; existing walls are never re-aligned.
 
 ### Duplicates
@@ -69,11 +71,11 @@ Custom textures and sizes in the UI, grid customization in the UI, corner fixing
 2. Grid snapping (mouse → tile / vertex) and preview part.
 3. Floor tool.
 4. Wall tool (Centered mode).
-5. EdgeAligned mode with floor-side detection.
+5. EdgeAligned mode with floor-side detection (then InnerEdge, added at the user's request).
 6. Erase tool.
 7. Duplicate warnings.
 
 ## Done when
-- You can draw a room with floors and four walls in both alignment modes.
+- You can draw a room with floors and four walls in all three alignment modes.
 - Duplicates are skipped with a warning; Erase works.
 - No errors in the Output window.

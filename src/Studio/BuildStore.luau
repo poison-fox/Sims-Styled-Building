@@ -19,7 +19,7 @@ type Fields = {
 	walls: WallData.WallData,
 	folder: Folder?,
 	connections: { RBXScriptConnection },
-	alignMode: Walls.AlignMode, -- used for new walls only; existing walls keep their Side
+	alignMode: Walls.AlignMode, -- used for new walls only; existing walls keep their Offset
 }
 export type BuildStore = typeof(setmetatable({} :: Fields, BuildStore))
 
@@ -144,10 +144,10 @@ end
 -- Group edges into wall runs using the current alignment mode and the current floors.
 function BuildStore.wallRuns(self: BuildStore, edges: { Walls.Edge }): { Walls.Run }
 	self:sync()
-	local sideOf = Walls.sideFor(self.alignMode, function(x: number, z: number): boolean
+	local offsetOf = Walls.offsetFor(self.alignMode, function(x: number, z: number): boolean
 		return FloorData.has(self.floors, x, z)
 	end)
-	return Walls.runs(edges, sideOf)
+	return Walls.runs(edges, offsetOf)
 end
 
 -- Place walls on the given edges, skipping ones that already have a wall. Each straight run of

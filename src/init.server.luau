@@ -6,6 +6,7 @@ local BuildStore = require(script.Studio.BuildStore)
 local FloorTool = require(script.Tools.FloorTool)
 local Panel = require(script.UI.Panel)
 local WallTool = require(script.Tools.WallTool)
+local Walls = require(script.Core.Walls)
 
 -- Every tool has the same mouse / lifecycle methods.
 type Tool = {
@@ -35,9 +36,12 @@ widget.Title = Config.WidgetTitle
 widget.Name = Config.WidgetId
 
 local mouse = plugin:GetMouse()
-local alignMode: "Centered" | "EdgeAligned" = if Config.AlignmentMode == "EdgeAligned"
-	then "EdgeAligned"
-	else "Centered"
+local alignMode: Walls.AlignMode = "Centered"
+for _, m in Walls.AlignModes do
+	if m == Config.AlignmentMode then
+		alignMode = m
+	end
+end
 local store = BuildStore.new(alignMode)
 local tools: { [string]: Tool } = {
 	Floor = FloorTool.new(mouse, store) :: any,
@@ -65,7 +69,7 @@ panel = Panel.new(widget, { "Floor", "Wall" }, function(name)
 	setTool(if currentTool == name then nil else name)
 end, function()
 	-- Affects new walls only; existing walls keep their alignment.
-	alignMode = if alignMode == "Centered" then "EdgeAligned" else "Centered"
+	alignMode = Walls.nextAlignMode(alignMode)
 	store:setAlignMode(alignMode)
 	panel:setAlignMode(alignMode)
 	if currentTool then

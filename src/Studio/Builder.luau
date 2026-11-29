@@ -1,7 +1,7 @@
 --!strict
 -- Generates parts from data (Studio-only). Parts carry attributes so the data can be rebuilt from the place:
 --   floors: Kind = "Floor", MinX / MinZ / MaxX / MaxZ (tile rectangle)
---   walls:  Kind = "Wall", Axis / Line / From / To (edge run), Side (0 centered, +1 / -1 floor side)
+--   walls:  Kind = "Wall", Axis / Line / From / To (edge run), Offset (0 centered, +1 / -1 shift direction)
 
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
@@ -46,7 +46,7 @@ function Builder.makeFloorPart(rect: TileMerge.Rect): Part
 	return part
 end
 
--- Wall box for a run; run.side (0 = centered, +1 / -1 = floor side) sets the offset.
+-- Wall box for a run; run.offset (0 = centered, +1 / -1 = shift direction) places it off the edge line.
 function Builder.wallBox(run: Walls.Run): (number, number, number, number, number, number)
 	return Walls.box(
 		Config.Grid,
@@ -74,7 +74,7 @@ function Builder.makeWallPart(run: Walls.Run): Part
 	part:SetAttribute("Line", run.line)
 	part:SetAttribute("From", run.from)
 	part:SetAttribute("To", run.to)
-	part:SetAttribute("Side", run.side)
+	part:SetAttribute("Offset", run.offset)
 	return part
 end
 
@@ -88,12 +88,17 @@ function Builder.readWallRun(inst: Instance): Walls.Run?
 	if (axis ~= "X" and axis ~= "Z") or type(line) ~= "number" or type(from) ~= "number" or type(to) ~= "number" then
 		return nil
 	end
-	local side = inst:GetAttribute("Side")
-	-- Walls from before step 5 have no Side: they are centered.
-	if side ~= 1 and side ~= -1 then
-		side = 0
+	local offset = inst:GetAttribute("Offset")
+	if offset == nil then
+		-- Step 5 walls stored Side (floor side) and were always outer-edge aligned: offset = -Side.
+		-- Step 4 walls have neither attribute: centered.
+		local side = inst:GetAttribute("Side")
+		offset = if type(side) == "number" then -side else 0
 	end
-	return { axis = axis :: Walls.Axis, line = line, from = from, to = to, side = side :: number }
+	if offset ~= 1 and offset ~= -1 then
+		offset = 0
+	end
+	return { axis = axis :: Walls.Axis, line = line, from = from, to = to, offset = offset :: number }
 end
 
 -- Tile rectangle stored on a floor part, or nil if it isn't one of our floors.

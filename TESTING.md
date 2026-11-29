@@ -72,6 +72,18 @@ _Built and tested._
 - [x] Centered mode still works as in step 4.
 - [x] No errors in the Output window.
 
+## Step 5b: InnerEdge mode
+_Built and tested._
+- [x] The align toggle cycles **Align: Centered → Align: Outer Edge → Align: Inner Edge → Align: Centered**.
+- [x] Inner Edge, 3×3 floor, walls on all four sides: each wall sits just **inside** the floor, its outer face flush with the floor edge (wall overlaps the floor by its thickness, never sticks out).
+- [x] Inner Edge, wall with no floor on either side, and wall between two floors: placed Centered.
+- [x] Inner Edge, one drag along the edge of an L-shaped floor: splits where the floor side changes; each part inside its floor.
+- [x] Preview shows the inner position live while dragging.
+- [x] Outer Edge still places walls outside the floor exactly as in step 5.
+- [x] Walls placed in step 5 (Outer Edge) and step 4 (Centered) keep their positions after reopening the place, and drawing over them still skips them.
+- [x] Switching mode never moves existing walls.
+- [x] No errors in the Output window.
+
 ## Step 6: Erase tool
 _Not built yet; plan in ROADMAP.md. Checks may change once built._
 
@@ -100,7 +112,8 @@ _Not built yet; plan in ROADMAP.md. Checks may change once built._
 
 ## v0 done
 - [ ] Draw a room with floors and four walls in Centered mode.
-- [ ] Draw a room with floors and four walls in EdgeAligned mode.
+- [ ] Draw a room with floors and four walls in EdgeAligned (outer) mode.
+- [ ] Draw a room with floors and four walls in InnerEdge mode.
 - [ ] Duplicate floors and walls are skipped with a warning.
 - [ ] Erase removes single floor tiles and wall segments, re-merging what is left.
 - [ ] No errors in the Output window.

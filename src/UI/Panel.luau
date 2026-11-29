@@ -18,7 +18,8 @@ export type Panel = typeof(setmetatable({} :: Fields, Panel))
 
 local ALIGN_LABELS: { [string]: string } = {
 	Centered = "Align: Centered",
-	EdgeAligned = "Align: Edge",
+	EdgeAligned = "Align: Outer Edge",
+	InnerEdge = "Align: Inner Edge",
 }
 
 local function themeColor(color: Enum.StudioStyleGuideColor, modifier: Enum.StudioStyleGuideModifier?): Color3
