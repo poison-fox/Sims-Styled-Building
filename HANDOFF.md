@@ -6,25 +6,28 @@ Repo: https://github.com/poison-fox/Sims-Styled-Building (public, open source)
 Full v0 spec, rules, tooling and gate are in `CLAUDE.md`.
 
 ## Done
-- Git configured; repo created and pushed (1 commit on `main`).
-- In repo: `CLAUDE.md` (v0 spec, workflow, gate), `.gitignore`, `.gitattributes` (LF endings).
-- Skills saved: `wrapup` (now generic: uses the gate from CLAUDE.md), `roblox-project-check` (setup check).
-- Tools: Rojo, Selene, StyLua, Lune installed (not verified by the skill yet).
+- `/roblox-project-check` run: git 2.56.1, Rojo 7.7.1, Selene 0.32.0, StyLua 2.6.0, Lune 0.11.1 all installed (in `~/.local/bin`).
+- Git: noreply email set, remote `origin` set, branch `main`.
+- Added: `rokit.toml` (pins the versions above), `selene.toml` (`std = "roblox"`), `stylua.toml` (tabs, 120 cols, LF), `TESTING.md` (step sections, filled per step), `IDEAS.md`, MIT `LICENSE` (poison-fox), `README.md`.
+- Selene/StyLua configs checked on a scratch file. `rokit.toml` is untested (Rokit not installed).
+- Local commits not pushed yet.
 
 ## Next
-1. In Claude Code: run `/roblox-project-check`.
-2. Add MIT `LICENSE` and `README.md`, commit, push.
+1. Push to GitHub: `git push`.
+2. (Optional) Install Rokit, then `rokit install`.
 3. Build step 1: Rojo project + toolbar button + empty dock panel. Prompt:
-   > Read CLAUDE.md. Create empty TESTING.md and IDEAS.md, then do build step 1 only: set up the Rojo project and a plugin that adds a toolbar button which opens an empty dock panel. Tell me how to build it and load it in Studio, then stop so I can test.
+   > Read CLAUDE.md and HANDOFF.md, then do build step 1 only: set up the Rojo project and a plugin that adds a toolbar button which opens an empty dock panel. Tell me how to build it and load it in Studio, then stop so I can test.
 
 ## Known issues / gotchas
-- Project lives in OneDrive (`C:\Users\user\OneDrive\Documents\Sims-Styled-Building`) — sync can corrupt `.git`; move it out if odd git errors appear.
+- Gate fails until `src/` and `tests/` exist (`selene src`: file not found). Expected; step 1 creates them.
+- Project lives in OneDrive — sync can corrupt `.git`. Move it out (e.g. `C:\dev\`) if odd git errors appear.
 - Lune may not resolve Roblox-style `script.Parent` requires — keep pure logic modules testable.
-- GitHub push: use the `users.noreply.github.com` email to avoid the private-email error.
+- `gh` CLI not installed.
 
 ## Decisions
 - v0 = walls + floors only; Studio-only dev tool (not in-game).
 - Walls edge-based, axis-aligned only. Alignment modes: Centered / EdgeAligned (inner side = side with a floor; no floor or floors on both sides → Centered).
 - Duplicates skipped with a warning. Erase tool included. No undo or corner fix in v0.
-- v1 later: rooms, doors/windows, paint, adjustable grid, multiple stories, Sims-style bottom bar.
+- Rokit chosen as tool manager; versions pinned to what's installed.
+- StyLua style: tabs, 120 columns, double quotes, LF.
 - Use HANDOFF.md + fresh sessions instead of long continued sessions (saves tokens).
