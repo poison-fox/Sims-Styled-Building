@@ -4,7 +4,12 @@ Lune can't run Studio APIs, so check these by hand in a separate test place (.rb
 Checks for each step are added when that step is built. Watch the Output window for errors during every check.
 
 ## Step 1: Rojo project + toolbar button + dock panel
-_Not built yet._
+Build: `rojo build default.project.json --plugin SimsStyledBuilding.rbxm`, then restart Studio (or reopen the place).
+- [x] Plugins tab shows a **Sims Build** toolbar with a **Build** button.
+- [x] Clicking **Build** opens an empty dock panel titled **Sims Build** (docked right by default).
+- [x] Clicking **Build** again closes it; the button is highlighted only while the panel is open.
+- [x] Closing the panel with its own X un-highlights the button.
+- [x] No errors from the plugin in the Output window.
 
 ## Step 2: Grid snapping + preview part
 _Not built yet._
