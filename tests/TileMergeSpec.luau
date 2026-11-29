@@ -1,6 +1,6 @@
 --!strict
-local Grid = require("../src/Grid")
-local TileMerge = require("../src/TileMerge")
+local Grid = require("../src/Core/Grid")
+local TileMerge = require("../src/Core/TileMerge")
 
 type Tile = TileMerge.Tile
 

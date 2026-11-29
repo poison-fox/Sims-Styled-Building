@@ -2,9 +2,10 @@
 -- Generates parts from data (Studio-only). Each floor part covers a rectangle of tiles and carries
 -- Kind / MinX / MinZ / MaxX / MaxZ attributes so the data can be rebuilt from the place.
 
-local Config = require(script.Parent.Config)
-local Grid = require(script.Parent.Grid)
-local TileMerge = require(script.Parent.TileMerge)
+local Config = require(script.Parent.Parent.Config)
+local Grid = require(script.Parent.Parent.Core.Grid)
+local TileMerge = require(script.Parent.Parent.Core.TileMerge)
+local Walls = require(script.Parent.Parent.Core.Walls)
 
 local Builder = {}
 
@@ -42,6 +43,50 @@ function Builder.makeFloorPart(rect: TileMerge.Rect): Part
 	part:SetAttribute("MaxX", rect.maxX)
 	part:SetAttribute("MaxZ", rect.maxZ)
 	return part
+end
+
+-- Wall box for a run in the current alignment mode (step 4: Centered only).
+function Builder.wallBox(run: Walls.Run): (number, number, number, number, number, number)
+	return Walls.centeredBox(
+		Config.Grid,
+		run,
+		Config.WallHeight,
+		Config.WallThickness,
+		Config.Grid.originY + Config.WallBaseOffset
+	)
+end
+
+function Builder.makeWallPart(run: Walls.Run): Part
+	local c = Config.WallColor
+	local cx, cy, cz, sx, sy, sz = Builder.wallBox(run)
+	local part = Instance.new("Part")
+	part.Name = "Wall"
+	part.Anchored = true
+	part.Size = Vector3.new(sx, sy, sz)
+	part.CFrame = CFrame.new(cx, cy, cz)
+	part.Color = Color3.fromRGB(c.r, c.g, c.b)
+	part.Material = (Enum.Material :: any)[Config.WallMaterial]
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part:SetAttribute("Kind", "Wall")
+	part:SetAttribute("Axis", run.axis)
+	part:SetAttribute("Line", run.line)
+	part:SetAttribute("From", run.from)
+	part:SetAttribute("To", run.to)
+	return part
+end
+
+-- Edge run stored on a wall part, or nil if it isn't one of our walls.
+function Builder.readWallRun(inst: Instance): Walls.Run?
+	if inst:GetAttribute("Kind") ~= "Wall" then
+		return nil
+	end
+	local axis = inst:GetAttribute("Axis")
+	local line, from, to = inst:GetAttribute("Line"), inst:GetAttribute("From"), inst:GetAttribute("To")
+	if (axis ~= "X" and axis ~= "Z") or type(line) ~= "number" or type(from) ~= "number" or type(to) ~= "number" then
+		return nil
+	end
+	return { axis = axis :: Walls.Axis, line = line, from = from, to = to }
 end
 
 -- Tile rectangle stored on a floor part, or nil if it isn't one of our floors.

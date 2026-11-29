@@ -1,7 +1,7 @@
 --!strict
 -- Dock panel contents (Studio-only): one toggle button per tool, styled with the Studio theme.
 
-local Config = require(script.Parent.Config)
+local Config = require(script.Parent.Parent.Config)
 
 local Panel = {}
 Panel.__index = Panel

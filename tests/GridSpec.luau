@@ -1,5 +1,5 @@
 --!strict
-local Grid = require("../src/Grid")
+local Grid = require("../src/Core/Grid")
 
 local grid = { tileSize = 4, originX = 0, originY = 0, originZ = 0 }
 local offset = { tileSize = 4, originX = 10, originY = 5, originZ = -2 }

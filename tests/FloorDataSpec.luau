@@ -1,5 +1,5 @@
 --!strict
-local FloorData = require("../src/FloorData")
+local FloorData = require("../src/Core/FloorData")
 
 return function(test: (string, () -> ()) -> ())
 	test("FloorData add / has / remove / count", function()

@@ -32,7 +32,15 @@ Config.FloorThickness = 1
 Config.FloorColor = { r = 163, g = 162, b = 165 }
 Config.FloorMaterial = "SmoothPlastic"
 
+-- Walls
+Config.WallHeight = 12
+Config.WallThickness = 0.5
+Config.WallBaseOffset = 0 -- wall bottom = Grid.originY + this (0 = stands on the grid plane, through the floor)
+Config.WallColor = { r = 234, g = 230, b = 222 }
+Config.WallMaterial = "SmoothPlastic"
+
 -- Preview
+Config.VertexMarkerSize = 0.8
 Config.PreviewColor = { r = 80, g = 170, b = 255 }
 Config.PreviewMaterial = "SmoothPlastic"
 Config.PreviewTransparency = 0.6

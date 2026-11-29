@@ -1,33 +1,37 @@
 # HANDOFF — Sims-Styled-Building
-_Updated: 2026-11-29 · Milestone: v0, step 0 of 7 (setup done, no code yet)_
+_Updated: 2026-11-29 · Milestone: v0, step 4 of 7 built, waiting for Studio test_
 
 Roblox Studio plugin for Sims/Bloxburg-style building (walls + floors on a grid). Rojo + Luau.
-Repo: https://github.com/poison-fox/Sims-Styled-Building (public, open source)
-Full v0 spec, rules, tooling and gate are in `CLAUDE.md`.
+Repo: https://github.com/poison-fox/Sims-Styled-Building (public). Spec, rules and gate: `CLAUDE.md`. Upcoming steps: `ROADMAP.md`.
 
 ## Done
-- `/roblox-project-check` run: git 2.56.1, Rojo 7.7.1, Selene 0.32.0, StyLua 2.6.0, Lune 0.11.1 all installed (in `~/.local/bin`).
-- Git: noreply email set, remote `origin` set, branch `main`.
-- Added: `rokit.toml` (pins the versions above), `selene.toml` (`std = "roblox"`), `stylua.toml` (tabs, 120 cols, LF), `TESTING.md` (step sections, filled per step), `IDEAS.md`, MIT `LICENSE` (poison-fox), `README.md`.
-- Selene/StyLua configs checked on a scratch file. `rokit.toml` is untested (Rokit not installed).
-- Local commits not pushed yet.
+- Steps 1–3 committed (toolbar + panel, grid snapping + preview, floor tool). 3 commits not pushed yet.
+- Step 4 (wall tool, Centered) built, gate passing, **uncommitted**. The user's Studio test was in progress.
+- `src` reorganised into `Core/ Studio/ Tools/ UI/` (uncommitted, together with step 4). `tests/RequiresSpec` added.
+- Docs: ROADMAP.md split out of TESTING.md; CLAUDE.md, README.md, TESTING.md tidied.
 
 ## Next
-1. Push to GitHub: `git push`.
-2. (Optional) Install Rokit, then `rokit install`.
-3. Build step 1: Rojo project + toolbar button + empty dock panel. Prompt:
-   > Read CLAUDE.md and HANDOFF.md, then do build step 1 only: set up the Rojo project and a plugin that adds a toolbar button which opens an empty dock panel. Tell me how to build it and load it in Studio, then stop so I can test.
+1. User finishes the step 4 checks in TESTING.md (on the reorganised build) → commit (step 4 + reorg) → `git push`.
+2. Step 5: EdgeAligned mode, per ROADMAP.md.
 
 ## Known issues / gotchas
-- Gate fails until `src/` and `tests/` exist (`selene src`: file not found). Expected; step 1 creates them.
-- Project lives in OneDrive — sync can corrupt `.git`. Move it out (e.g. `C:\dev\`) if odd git errors appear.
-- Lune may not resolve Roblox-style `script.Parent` requires — keep pure logic modules testable.
-- `gh` CLI not installed.
+- Studio only loads a rebuilt plugin after a restart.
+- In Centered mode, corners have small notches (corner fixing is out of scope).
+- No size limit on floor drags; a huge drag freezes Studio for a while (an optional cap in Config was offered).
+- Floors from before the step 3 merge change (`TileX`/`TileZ` attributes, `Build/Floors`) aren't recognised; delete them.
+- Lune requires: `tests/init.luau` uses `@self/...`; specs use `../src/Core/...`. Core modules don't require each other (string requires may not work in Studio plugins), so small types and keys are duplicated (e.g. `Walls` / `WallData` edge key).
+- Python isn't installed; use the Edit tool or sed, not Python scripts.
+- Project lives in OneDrive, and sync can corrupt `.git`. Move it (e.g. `C:\dev\`) if odd git errors appear.
+- `gh` CLI not installed. Rokit not installed (`rokit.toml` untested).
 
 ## Decisions
-- v0 = walls + floors only; Studio-only dev tool (not in-game).
-- Walls edge-based, axis-aligned only. Alignment modes: Centered / EdgeAligned (inner side = side with a floor; no floor or floors on both sides → Centered).
-- Duplicates skipped with a warning. Erase tool included. No undo or corner fix in v0.
-- Rokit chosen as tool manager; versions pinned to what's installed.
+- v0 = walls + floors only; Studio-only dev tool.
+- One output folder `Workspace/Build`; parts identified by attributes (`Kind`, plus `MinX/MinZ/MaxX/MaxZ` for floors, `Axis/Line/From/To` for walls).
+- Floors merged into greedy rectangles per drag; walls one part per straight run. Data kept per tile / edge.
+- `BuildStore` rebuilds data from parts on load and watches the folder, so Delete, Ctrl+Z, Ctrl+Y and reopening the place stay in sync. Each placement is one ChangeHistory step.
+- Mouse position = ray hit on the grid plane (Y = originY), not on parts.
+- Wall bottom at the grid plane (through the floor).
+- EdgeAligned: decided at placement, never re-aligned (optional re-align is in IDEAS.md).
+- Erase: per tile / edge segment, re-merging the rest (not whole parts).
+- Duplicate warnings: Output `warn()` + panel status line.
 - StyLua style: tabs, 120 columns, double quotes, LF.
-- Use HANDOFF.md + fresh sessions instead of long continued sessions (saves tokens).

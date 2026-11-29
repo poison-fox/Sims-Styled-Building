@@ -2,17 +2,18 @@
 -- Translucent preview box (Studio-only). Parented to the camera so it is never saved
 -- and doesn't clutter Workspace.
 
-local Config = require(script.Parent.Config)
+local Config = require(script.Parent.Parent.Config)
 
 local Preview = {}
 Preview.__index = Preview
 
 export type Preview = typeof(setmetatable({} :: { part: Part }, Preview))
 
-function Preview.new(name: string): Preview
+function Preview.new(name: string, shape: Enum.PartType?): Preview
 	local c = Config.PreviewColor
 	local part = Instance.new("Part")
 	part.Name = name
+	part.Shape = shape or Enum.PartType.Block
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false

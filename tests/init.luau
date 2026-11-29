@@ -6,6 +6,9 @@ local specs = {
 	require("@self/GridSpec"),
 	require("@self/FloorDataSpec"),
 	require("@self/TileMergeSpec"),
+	require("@self/WallsSpec"),
+	require("@self/WallDataSpec"),
+	require("@self/RequiresSpec"),
 }
 
 local passed, failed = 0, 0

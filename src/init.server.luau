@@ -2,9 +2,19 @@
 -- Plugin entry point: toolbar button toggles the build dock panel; the panel picks the active tool.
 
 local Config = require(script.Config)
-local FloorStore = require(script.FloorStore)
-local FloorTool = require(script.FloorTool)
-local Panel = require(script.Panel)
+local BuildStore = require(script.Studio.BuildStore)
+local FloorTool = require(script.Tools.FloorTool)
+local Panel = require(script.UI.Panel)
+local WallTool = require(script.Tools.WallTool)
+
+-- Every tool has the same mouse / lifecycle methods.
+type Tool = {
+	onMove: (self: any) -> (),
+	onDown: (self: any) -> (),
+	onUp: (self: any) -> (),
+	deactivate: (self: any) -> (),
+	destroy: (self: any) -> (),
+}
 
 local toolbar = plugin:CreateToolbar(Config.ToolbarName)
 local button = toolbar:CreateButton(Config.ButtonId, Config.ButtonTooltip, Config.ButtonIcon, Config.ButtonText)
@@ -25,9 +35,10 @@ widget.Title = Config.WidgetTitle
 widget.Name = Config.WidgetId
 
 local mouse = plugin:GetMouse()
-local floorStore = FloorStore.new()
-local tools: { [string]: FloorTool.FloorTool } = {
-	Floor = FloorTool.new(mouse, floorStore),
+local store = BuildStore.new()
+local tools: { [string]: Tool } = {
+	Floor = FloorTool.new(mouse, store) :: any,
+	Wall = WallTool.new(mouse, store) :: any,
 }
 local currentTool: string? = nil
 
@@ -47,7 +58,7 @@ local function setTool(name: string?)
 	end
 end
 
-panel = Panel.new(widget, { "Floor" }, function(name)
+panel = Panel.new(widget, { "Floor", "Wall" }, function(name)
 	setTool(if currentTool == name then nil else name)
 end)
 
@@ -91,7 +102,7 @@ plugin.Unloading:Connect(function()
 	for _, tool in tools do
 		tool:destroy()
 	end
-	floorStore:destroy()
+	store:destroy()
 	panel:destroy()
 end)
 

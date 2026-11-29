@@ -1,10 +1,10 @@
 # Manual Studio Test Checklist
 
 Lune can't run Studio APIs, so check these by hand in a separate test place (.rbxl).
-Checks for each step are added when that step is built. Watch the Output window for errors during every check.
+Checks are written when a step is planned or built; checks for earlier steps describe the plugin as it was then.
+Before each step: rebuild (`rojo build default.project.json --plugin SimsStyledBuilding.rbxm`), restart Studio, open the panel. Watch the Output window for errors during every check.
 
 ## Step 1: Rojo project + toolbar button + dock panel
-Build: `rojo build default.project.json --plugin SimsStyledBuilding.rbxm`, then restart Studio (or reopen the place).
 - [x] Plugins tab shows a **Sims Build** toolbar with a **Build** button.
 - [x] Clicking **Build** opens an empty dock panel titled **Sims Build** (docked right by default).
 - [x] Clicking **Build** again closes it; the button is highlighted only while the panel is open.
@@ -12,7 +12,7 @@ Build: `rojo build default.project.json --plugin SimsStyledBuilding.rbxm`, then 
 - [x] No errors from the plugin in the Output window.
 
 ## Step 2: Grid snapping + preview part
-Rebuild the plugin, restart Studio. Preview is active while the panel is open (moves under the Floor tool in step 3).
+Preview was active while the panel is open (moved under the Floor tool in step 3).
 - [x] With the panel open, moving the mouse over the viewport shows a translucent blue 4×4×1 tile that snaps tile-by-tile (no smooth sliding).
 - [x] A small blue ball sits on the grid corner nearest the mouse.
 - [x] Alignment: add a Part sized 4, 1, 4 at Position 2, 0.5, 2. Hovering over it, the preview tile overlaps it exactly, and the ball lands on its corners.
@@ -23,7 +23,6 @@ Rebuild the plugin, restart Studio. Preview is active while the panel is open (m
 - [x] No errors in the Output window.
 
 ## Step 3: Floor tool
-Rebuild the plugin, restart Studio, open the panel.
 - [x] Panel shows a **Floor** button. Moving the mouse before clicking it shows no preview.
 - [x] Click **Floor**: the button highlights, and a translucent blue tile follows the mouse.
 - [x] Click **Floor** again: tool turns off, preview disappears.
@@ -41,20 +40,67 @@ Rebuild the plugin, restart Studio, open the panel.
 - [x] No errors in the Output window.
 
 ## Step 4: Wall tool (Centered)
-_Not built yet._
+Floors from step 3 should still be recognised.
+- [x] Panel shows **Floor** and **Wall** buttons; only the active one is highlighted. Switching between them hides the other tool's preview.
+- [x] Wall tool on: a small blue ball snaps to the grid corner nearest the mouse.
+- [x] Click a corner and drag along X: a translucent 12-stud-tall wall preview stretches from the start corner, snapping corner by corner.
+- [x] Drag diagonally: the preview stays straight along whichever axis you've moved further.
+- [x] Release: **one** off-white `Wall` part appears directly in `Workspace/Build`, 0.5 studs thick, 12 tall, length = corners × 4.
+- [x] Centered: the wall straddles the grid line (half its thickness on each side), bottom at Y = 0.
+- [x] Same along Z, and dragging backwards (right-to-left) works the same.
+- [x] A click without dragging places nothing.
+- [x] Draw a 3×3 floor, then four walls around its edges: a closed room (small notches at the corners are expected; corner fixing is out of scope).
+- [x] Drag a longer wall over an existing one: only the new stretches are placed (one part per side of the old wall), no stacked duplicates. No warning yet; that comes in step 7.
+- [x] Ctrl+Z / Ctrl+Y undo and redo a wall; then draw over the same edges: no duplicates.
+- [x] Delete a wall in Explorer, then draw over its edges: the wall is placed again.
+- [x] Save, close and reopen the place, then draw over existing walls: no duplicates.
+- [x] Picking a Studio tool or closing the panel turns the Wall tool off.
+- [x] No errors in the Output window.
 
 ## Step 5: EdgeAligned mode
-_Not built yet._
+_Not built yet; plan in ROADMAP.md. Checks may change once built._
+
+- [ ] Panel shows an **Align: Centered / Align: Edge** toggle under Floor and Wall; clicking switches the label.
+- [ ] Edge mode, 3×3 floor, wall along one of its edges: the wall sits just **outside** the floor, inner face flush with the floor edge (no overlap with the floor).
+- [ ] Edge mode, all four sides of the 3×3: each wall is pushed outward (away from the floor).
+- [ ] Edge mode, wall with no floor on either side: placed Centered.
+- [ ] Edge mode, wall between two floors (floor on both sides): placed Centered.
+- [ ] Edge mode, one drag along the edge of an L-shaped floor: splits into several parts where the floor side changes; each part aligned correctly.
+- [ ] Preview shows the aligned position live while dragging.
+- [ ] Switching mode doesn't move existing walls; adding a floor next to an existing wall doesn't move it.
+- [ ] Save, close and reopen: walls keep their positions and duplicates are still skipped.
+- [ ] Centered mode still works as in step 4.
+- [ ] No errors in the Output window.
 
 ## Step 6: Erase tool
-_Not built yet._
+_Not built yet; plan in ROADMAP.md. Checks may change once built._
+
+- [ ] Panel shows an **Erase** button; only one tool is active at a time.
+- [ ] Hovering a floor shows a red preview over just the **one tile** under the mouse; hovering a wall shows red over just the **one edge segment** (4 studs) under the mouse. Hovering anything else (baseplate, other parts) shows nothing.
+- [ ] Click the middle tile of a 3×3 floor: only that tile disappears; the rest stays as a few merged parts (a ring = 4 parts) with no gaps or overlaps.
+- [ ] Click a corner tile of a 3×3: only that tile goes; the rest is re-merged (2 parts).
+- [ ] Erase a single-tile floor: the part is removed entirely.
+- [ ] Click the middle segment of a 3-segment wall: it splits into two walls with a 4-stud gap; the end segments stay put (same alignment as before, in both modes).
+- [ ] Clicking empty space or a non-build part does nothing.
+- [ ] After erasing, drawing over the gap places a new floor / wall there (data was updated).
+- [ ] Each erase is one Ctrl+Z step: Ctrl+Z restores the original part(s) exactly; drawing over them then skips them as duplicates.
+- [ ] Preview parts can't be erased or block the click.
+- [ ] Picking a Studio tool or closing the panel turns Erase off and removes the red preview.
+- [ ] No errors in the Output window.
 
 ## Step 7: Duplicate skipping + warnings
-_Not built yet._
+_Not built yet; plan in ROADMAP.md. Checks may change once built._
+
+- [ ] Drag a floor partly over an existing one: new tiles placed, and Output shows a warning like `Sims Build: skipped 4 tiles that already have a floor`.
+- [ ] Drag a floor entirely over existing floor: nothing placed, warning shown.
+- [ ] Same for walls: partial overlap places new edges and warns with the skipped edge count; full overlap places nothing and warns.
+- [ ] A drag with no duplicates shows no warning.
+- [ ] The same message appears in a status line at the bottom of the panel and clears after a few seconds.
+- [ ] No errors in the Output window (warnings only).
 
 ## v0 done
 - [ ] Draw a room with floors and four walls in Centered mode.
 - [ ] Draw a room with floors and four walls in EdgeAligned mode.
 - [ ] Duplicate floors and walls are skipped with a warning.
-- [ ] Erase removes walls and floors.
+- [ ] Erase removes single floor tiles and wall segments, re-merging what is left.
 - [ ] No errors in the Output window.

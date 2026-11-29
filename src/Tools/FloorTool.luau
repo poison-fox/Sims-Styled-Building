@@ -1,25 +1,25 @@
 --!strict
 -- Floor tool (Studio-only): hover shows one tile, click-drag shows the rectangle,
--- release places one floor part per tile.
+-- release places the floor (new tiles merged into as few parts as practical).
 
-local Config = require(script.Parent.Config)
-local Grid = require(script.Parent.Grid)
-local Preview = require(script.Parent.Preview)
-local FloorStore = require(script.Parent.FloorStore)
+local Config = require(script.Parent.Parent.Config)
+local Grid = require(script.Parent.Parent.Core.Grid)
+local Preview = require(script.Parent.Parent.Studio.Preview)
+local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
 
 local FloorTool = {}
 FloorTool.__index = FloorTool
 
 type Fields = {
 	mouse: PluginMouse,
-	store: FloorStore.FloorStore,
+	store: BuildStore.BuildStore,
 	preview: Preview.Preview,
 	dragStart: Grid.Tile?,
 	dragEnd: Grid.Tile?,
 }
 export type FloorTool = typeof(setmetatable({} :: Fields, FloorTool))
 
-function FloorTool.new(mouse: PluginMouse, store: FloorStore.FloorStore): FloorTool
+function FloorTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): FloorTool
 	return setmetatable(
 		{
 			mouse = mouse,
@@ -78,7 +78,7 @@ function FloorTool.onUp(self: FloorTool)
 	local a, b = self.dragStart, self.dragEnd
 	self.dragStart, self.dragEnd = nil, nil
 	if a and b then
-		self.store:place(Grid.rectTiles(a.x, a.z, b.x, b.z))
+		self.store:placeFloors(Grid.rectTiles(a.x, a.z, b.x, b.z))
 	end
 	self:onMove()
 end

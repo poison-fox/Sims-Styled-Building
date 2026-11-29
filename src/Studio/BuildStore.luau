@@ -1,0 +1,160 @@
+--!strict
+-- Owns the floor and wall data and keeps it in sync with the parts in Workspace/Build (Studio-only).
+-- Data is rebuilt from the parts' attributes when the folder is (re)bound, and the folder is
+-- watched so deletes / Ctrl+Z / redo keep the data matching the parts.
+
+local ChangeHistoryService = game:GetService("ChangeHistoryService")
+
+local Builder = require(script.Parent.Builder)
+local FloorData = require(script.Parent.Parent.Core.FloorData)
+local TileMerge = require(script.Parent.Parent.Core.TileMerge)
+local WallData = require(script.Parent.Parent.Core.WallData)
+local Walls = require(script.Parent.Parent.Core.Walls)
+
+local BuildStore = {}
+BuildStore.__index = BuildStore
+
+type Fields = {
+	floors: FloorData.FloorData,
+	walls: WallData.WallData,
+	folder: Folder?,
+	connections: { RBXScriptConnection },
+}
+export type BuildStore = typeof(setmetatable({} :: Fields, BuildStore))
+
+function BuildStore.new(): BuildStore
+	local self = setmetatable(
+		{
+			floors = FloorData.new(),
+			walls = WallData.new(),
+			folder = nil,
+			connections = {},
+		} :: Fields,
+		BuildStore
+	)
+	self:sync()
+	return self
+end
+
+function BuildStore.unbind(self: BuildStore)
+	for _, c in self.connections do
+		c:Disconnect()
+	end
+	self.connections = {}
+	self.folder = nil
+	self.floors = FloorData.new()
+	self.walls = WallData.new()
+end
+
+-- Add (or remove) the data covered by one of our parts. Other instances are ignored.
+function BuildStore.apply(self: BuildStore, inst: Instance, adding: boolean)
+	local rect = Builder.readFloorRect(inst)
+	if rect then
+		for _, t in TileMerge.tilesOf(rect) do
+			if adding then
+				FloorData.add(self.floors, t.x, t.z)
+			else
+				FloorData.remove(self.floors, t.x, t.z)
+			end
+		end
+		return
+	end
+	local run = Builder.readWallRun(inst)
+	if run then
+		for _, e in Walls.edgesOf(run) do
+			if adding then
+				WallData.add(self.walls, e)
+			else
+				WallData.remove(self.walls, e)
+			end
+		end
+	end
+end
+
+function BuildStore.bind(self: BuildStore, folder: Folder)
+	self:unbind()
+	self.folder = folder
+	for _, child in folder:GetChildren() do
+		self:apply(child, true)
+	end
+	table.insert(
+		self.connections,
+		folder.ChildAdded:Connect(function(child)
+			self:apply(child, true)
+		end)
+	)
+	table.insert(
+		self.connections,
+		folder.ChildRemoved:Connect(function(child)
+			self:apply(child, false)
+		end)
+	)
+end
+
+-- Rebind if the Build folder was created, deleted or replaced since we last looked.
+function BuildStore.sync(self: BuildStore)
+	local folder = Builder.getBuildFolder(false)
+	if folder == self.folder then
+		return
+	end
+	if folder then
+		self:bind(folder)
+	else
+		self:unbind()
+	end
+end
+
+-- Run fn(folder) as one undo step, creating Workspace/Build if needed.
+function BuildStore.record(self: BuildStore, name: string, fn: (Folder) -> ())
+	local recording = ChangeHistoryService:TryBeginRecording(name)
+	local folder = Builder.getBuildFolder(true) :: Folder
+	if folder ~= self.folder then
+		self:bind(folder)
+	end
+	fn(folder)
+	if recording then
+		ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
+	end
+end
+
+-- Place floors on the given tiles, skipping ones that already have a floor. New tiles are merged
+-- into as few rectangles as practical, one part each. Returns (placed tiles, skipped tiles).
+function BuildStore.placeFloors(self: BuildStore, tiles: { FloorData.Tile }): ({ FloorData.Tile }, { FloorData.Tile })
+	self:sync()
+	local toPlace, skipped = FloorData.plan(self.floors, tiles)
+	if #toPlace > 0 then
+		self:record("Place floors", function(folder)
+			for _, t in toPlace do
+				FloorData.add(self.floors, t.x, t.z)
+			end
+			for _, rect in TileMerge.rects(toPlace) do
+				Builder.makeFloorPart(rect).Parent = folder
+			end
+		end)
+	end
+	return toPlace, skipped
+end
+
+-- Place walls on the given edges, skipping ones that already have a wall. Each straight run of
+-- new edges becomes one part. Returns (placed edges, skipped edges).
+function BuildStore.placeWalls(self: BuildStore, edges: { Walls.Edge }): ({ Walls.Edge }, { Walls.Edge })
+	self:sync()
+	local toPlace, skipped = WallData.plan(self.walls, edges)
+	if #toPlace > 0 then
+		self:record("Place walls", function(folder)
+			for _, e in toPlace do
+				WallData.add(self.walls, e)
+			end
+			for _, run in Walls.runs(toPlace) do
+				Builder.makeWallPart(run).Parent = folder
+			end
+		end)
+	end
+	return toPlace, skipped
+end
+
+function BuildStore.destroy(self: BuildStore)
+	self:unbind()
+end
+
+return BuildStore
