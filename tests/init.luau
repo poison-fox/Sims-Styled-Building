@@ -3,6 +3,7 @@
 
 local specs = {
 	require("@self/ConfigSpec"),
+	require("@self/GridSpec"),
 }
 
 local passed, failed = 0, 0

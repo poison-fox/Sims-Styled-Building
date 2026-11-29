@@ -1,6 +1,7 @@
 --!strict
 -- All tunable values for the plugin live here.
 -- Pure data only (no Roblox API calls) so Lune tests can require it.
+-- Colors are { r, g, b } in 0-255; materials are Enum.Material names.
 
 local Config = {}
 
@@ -14,5 +15,22 @@ Config.WidgetId = "SimsBuildPanel"
 Config.WidgetTitle = "Sims Build"
 Config.WidgetDefaultSize = { width = 240, height = 320 }
 Config.WidgetMinSize = { width = 180, height = 200 }
+
+-- Grid (fixed for v0)
+Config.Grid = {
+	tileSize = 4,
+	originX = 0,
+	originY = 0, -- height of the grid plane (bottom of floors)
+	originZ = 0,
+}
+
+-- Floors
+Config.FloorThickness = 1
+
+-- Preview
+Config.PreviewColor = { r = 80, g = 170, b = 255 }
+Config.PreviewMaterial = "SmoothPlastic"
+Config.PreviewTransparency = 0.6
+Config.VertexMarkerSize = 0.6
 
 return Config

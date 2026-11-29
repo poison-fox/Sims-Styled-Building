@@ -12,7 +12,15 @@ Build: `rojo build default.project.json --plugin SimsStyledBuilding.rbxm`, then 
 - [x] No errors from the plugin in the Output window.
 
 ## Step 2: Grid snapping + preview part
-_Not built yet._
+Rebuild the plugin, restart Studio. Preview is active while the panel is open (moves under the Floor tool in step 3).
+- [x] With the panel open, moving the mouse over the viewport shows a translucent blue 4×4×1 tile that snaps tile-by-tile (no smooth sliding).
+- [x] A small blue ball sits on the grid corner nearest the mouse.
+- [x] Alignment: add a Part sized 4, 1, 4 at Position 2, 0.5, 2. Hovering over it, the preview tile overlaps it exactly, and the ball lands on its corners.
+- [x] Pointing the mouse at the sky hides the preview; pointing back at the ground shows it again.
+- [x] Closing the panel removes the preview; reopening brings it back.
+- [x] Selecting a Studio tool (e.g. Move) while the panel is open hides the preview without errors.
+- [x] Preview parts don't appear in Workspace in the Explorer and aren't saved with the place.
+- [x] No errors in the Output window.
 
 ## Step 3: Floor tool
 _Not built yet._
