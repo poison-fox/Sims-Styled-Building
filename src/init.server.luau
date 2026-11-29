@@ -35,7 +35,10 @@ widget.Title = Config.WidgetTitle
 widget.Name = Config.WidgetId
 
 local mouse = plugin:GetMouse()
-local store = BuildStore.new()
+local alignMode: "Centered" | "EdgeAligned" = if Config.AlignmentMode == "EdgeAligned"
+	then "EdgeAligned"
+	else "Centered"
+local store = BuildStore.new(alignMode)
 local tools: { [string]: Tool } = {
 	Floor = FloorTool.new(mouse, store) :: any,
 	Wall = WallTool.new(mouse, store) :: any,
@@ -60,7 +63,16 @@ end
 
 panel = Panel.new(widget, { "Floor", "Wall" }, function(name)
 	setTool(if currentTool == name then nil else name)
+end, function()
+	-- Affects new walls only; existing walls keep their alignment.
+	alignMode = if alignMode == "Centered" then "EdgeAligned" else "Centered"
+	store:setAlignMode(alignMode)
+	panel:setAlignMode(alignMode)
+	if currentTool then
+		tools[currentTool]:onMove()
+	end
 end)
+panel:setAlignMode(alignMode)
 
 button.Click:Connect(function()
 	widget.Enabled = not widget.Enabled

@@ -19,16 +19,18 @@ type Fields = {
 	walls: WallData.WallData,
 	folder: Folder?,
 	connections: { RBXScriptConnection },
+	alignMode: Walls.AlignMode, -- used for new walls only; existing walls keep their Side
 }
 export type BuildStore = typeof(setmetatable({} :: Fields, BuildStore))
 
-function BuildStore.new(): BuildStore
+function BuildStore.new(alignMode: Walls.AlignMode): BuildStore
 	local self = setmetatable(
 		{
 			floors = FloorData.new(),
 			walls = WallData.new(),
 			folder = nil,
 			connections = {},
+			alignMode = alignMode,
 		} :: Fields,
 		BuildStore
 	)
@@ -135,17 +137,31 @@ function BuildStore.placeFloors(self: BuildStore, tiles: { FloorData.Tile }): ({
 	return toPlace, skipped
 end
 
+function BuildStore.setAlignMode(self: BuildStore, mode: Walls.AlignMode)
+	self.alignMode = mode
+end
+
+-- Group edges into wall runs using the current alignment mode and the current floors.
+function BuildStore.wallRuns(self: BuildStore, edges: { Walls.Edge }): { Walls.Run }
+	self:sync()
+	local sideOf = Walls.sideFor(self.alignMode, function(x: number, z: number): boolean
+		return FloorData.has(self.floors, x, z)
+	end)
+	return Walls.runs(edges, sideOf)
+end
+
 -- Place walls on the given edges, skipping ones that already have a wall. Each straight run of
--- new edges becomes one part. Returns (placed edges, skipped edges).
+-- new edges with the same alignment becomes one part. Returns (placed edges, skipped edges).
 function BuildStore.placeWalls(self: BuildStore, edges: { Walls.Edge }): ({ Walls.Edge }, { Walls.Edge })
 	self:sync()
 	local toPlace, skipped = WallData.plan(self.walls, edges)
 	if #toPlace > 0 then
+		local runs = self:wallRuns(toPlace)
 		self:record("Place walls", function(folder)
 			for _, e in toPlace do
 				WallData.add(self.walls, e)
 			end
-			for _, run in Walls.runs(toPlace) do
+			for _, run in runs do
 				Builder.makeWallPart(run).Parent = folder
 			end
 		end)

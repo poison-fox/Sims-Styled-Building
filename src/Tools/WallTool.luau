@@ -1,6 +1,7 @@
 --!strict
 -- Wall tool (Studio-only): hover shows a marker on the nearest grid vertex; click-drag from a vertex
--- shows an axis-aligned wall preview; release places the wall (one part per straight run of new edges).
+-- shows an axis-aligned wall preview in the current alignment mode; release places the wall
+-- (one part per straight run of new edges with the same alignment).
 
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
@@ -18,7 +19,7 @@ type Fields = {
 	mouse: PluginMouse,
 	store: BuildStore.BuildStore,
 	marker: Preview.Preview,
-	wall: Preview.Preview,
+	walls: { Preview.Preview }, -- one preview per run; grows as needed
 	dragStart: Vertex?,
 	dragEnd: Vertex?,
 }
@@ -30,7 +31,7 @@ function WallTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): WallToo
 			mouse = mouse,
 			store = store,
 			marker = Preview.new("SimsBuildVertexPreview", Enum.PartType.Ball),
-			wall = Preview.new("SimsBuildWallPreview"),
+			walls = {},
 			dragStart = nil,
 			dragEnd = nil,
 		} :: Fields,
@@ -57,11 +58,27 @@ function WallTool.showMarker(self: WallTool, v: Vertex)
 	self.marker:showBox(px, g.originY + Config.FloorThickness, pz, m, m, m)
 end
 
+-- Show one preview box per run, hiding any spare previews.
+function WallTool.showRuns(self: WallTool, runs: { Walls.Run })
+	for i, run in runs do
+		local p = self.walls[i]
+		if not p then
+			p = Preview.new("SimsBuildWallPreview")
+			self.walls[i] = p
+		end
+		local cx, cy, cz, sx, sy, sz = Builder.wallBox(run)
+		p:showBox(cx, cy, cz, sx, sy, sz)
+	end
+	for i = #runs + 1, #self.walls do
+		self.walls[i]:hide()
+	end
+end
+
 function WallTool.onMove(self: WallTool)
 	local v = hoverVertex(self.mouse)
 	local start = self.dragStart
 	if not start then
-		self.wall:hide()
+		self:showRuns({})
 		if v then
 			self:showMarker(v)
 		else
@@ -74,15 +91,13 @@ function WallTool.onMove(self: WallTool)
 		self.dragEnd = v
 	end
 	local finish = self.dragEnd or start
-	local runs = Walls.runs(Walls.path(start.x, start.z, finish.x, finish.z))
+	local runs = self.store:wallRuns(Walls.path(start.x, start.z, finish.x, finish.z))
+	self:showRuns(runs)
 	if #runs == 0 then
-		self.wall:hide()
 		self:showMarker(start)
-		return
+	else
+		self.marker:hide()
 	end
-	self.marker:hide()
-	local cx, cy, cz, sx, sy, sz = Builder.wallBox(runs[1])
-	self.wall:showBox(cx, cy, cz, sx, sy, sz)
 end
 
 function WallTool.onDown(self: WallTool)
@@ -108,12 +123,14 @@ end
 function WallTool.deactivate(self: WallTool)
 	self.dragStart, self.dragEnd = nil, nil
 	self.marker:hide()
-	self.wall:hide()
+	self:showRuns({})
 end
 
 function WallTool.destroy(self: WallTool)
 	self.marker:destroy()
-	self.wall:destroy()
+	for _, p in self.walls do
+		p:destroy()
+	end
 end
 
 return WallTool

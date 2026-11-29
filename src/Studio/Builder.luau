@@ -1,6 +1,7 @@
 --!strict
--- Generates parts from data (Studio-only). Each floor part covers a rectangle of tiles and carries
--- Kind / MinX / MinZ / MaxX / MaxZ attributes so the data can be rebuilt from the place.
+-- Generates parts from data (Studio-only). Parts carry attributes so the data can be rebuilt from the place:
+--   floors: Kind = "Floor", MinX / MinZ / MaxX / MaxZ (tile rectangle)
+--   walls:  Kind = "Wall", Axis / Line / From / To (edge run), Side (0 centered, +1 / -1 floor side)
 
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
@@ -45,9 +46,9 @@ function Builder.makeFloorPart(rect: TileMerge.Rect): Part
 	return part
 end
 
--- Wall box for a run in the current alignment mode (step 4: Centered only).
+-- Wall box for a run; run.side (0 = centered, +1 / -1 = floor side) sets the offset.
 function Builder.wallBox(run: Walls.Run): (number, number, number, number, number, number)
-	return Walls.centeredBox(
+	return Walls.box(
 		Config.Grid,
 		run,
 		Config.WallHeight,
@@ -73,6 +74,7 @@ function Builder.makeWallPart(run: Walls.Run): Part
 	part:SetAttribute("Line", run.line)
 	part:SetAttribute("From", run.from)
 	part:SetAttribute("To", run.to)
+	part:SetAttribute("Side", run.side)
 	return part
 end
 
@@ -86,7 +88,12 @@ function Builder.readWallRun(inst: Instance): Walls.Run?
 	if (axis ~= "X" and axis ~= "Z") or type(line) ~= "number" or type(from) ~= "number" or type(to) ~= "number" then
 		return nil
 	end
-	return { axis = axis :: Walls.Axis, line = line, from = from, to = to }
+	local side = inst:GetAttribute("Side")
+	-- Walls from before step 5 have no Side: they are centered.
+	if side ~= 1 and side ~= -1 then
+		side = 0
+	end
+	return { axis = axis :: Walls.Axis, line = line, from = from, to = to, side = side :: number }
 end
 
 -- Tile rectangle stored on a floor part, or nil if it isn't one of our floors.

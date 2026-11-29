@@ -58,19 +58,19 @@ Floors from step 3 should still be recognised.
 - [x] No errors in the Output window.
 
 ## Step 5: EdgeAligned mode
-_Not built yet; plan in ROADMAP.md. Checks may change once built._
+_Built and tested._
 
-- [ ] Panel shows an **Align: Centered / Align: Edge** toggle under Floor and Wall; clicking switches the label.
-- [ ] Edge mode, 3×3 floor, wall along one of its edges: the wall sits just **outside** the floor, inner face flush with the floor edge (no overlap with the floor).
-- [ ] Edge mode, all four sides of the 3×3: each wall is pushed outward (away from the floor).
-- [ ] Edge mode, wall with no floor on either side: placed Centered.
-- [ ] Edge mode, wall between two floors (floor on both sides): placed Centered.
-- [ ] Edge mode, one drag along the edge of an L-shaped floor: splits into several parts where the floor side changes; each part aligned correctly.
-- [ ] Preview shows the aligned position live while dragging.
-- [ ] Switching mode doesn't move existing walls; adding a floor next to an existing wall doesn't move it.
-- [ ] Save, close and reopen: walls keep their positions and duplicates are still skipped.
-- [ ] Centered mode still works as in step 4.
-- [ ] No errors in the Output window.
+- [x] Panel shows an **Align: Centered / Align: Edge** toggle under Floor and Wall; clicking switches the label.
+- [x] Edge mode, 3×3 floor, wall along one of its edges: the wall sits just **outside** the floor, inner face flush with the floor edge (no overlap with the floor).
+- [x] Edge mode, all four sides of the 3×3: each wall is pushed outward (away from the floor).
+- [x] Edge mode, wall with no floor on either side: placed Centered.
+- [x] Edge mode, wall between two floors (floor on both sides): placed Centered.
+- [x] Edge mode, one drag along the edge of an L-shaped floor: splits into several parts where the floor side changes; each part aligned correctly.
+- [x] Preview shows the aligned position live while dragging.
+- [x] Switching mode doesn't move existing walls; adding a floor next to an existing wall doesn't move it.
+- [x] Save, close and reopen: walls keep their positions and duplicates are still skipped.
+- [x] Centered mode still works as in step 4.
+- [x] No errors in the Output window.
 
 ## Step 6: Erase tool
 _Not built yet; plan in ROADMAP.md. Checks may change once built._

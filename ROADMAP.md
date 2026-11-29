@@ -7,17 +7,7 @@ When a step is built, shrink its section to a short "Built as planned" or "Chang
 Built. See `CLAUDE.md` for the spec and `HANDOFF.md` for decisions.
 
 ## Step 5: EdgeAligned mode
-- `Config.AlignmentMode` (`"Centered"` | `"EdgeAligned"`, default Centered).
-- Panel: a toggle button under Floor / Wall labelled **Align: Centered** / **Align: Edge**.
-- `Core/Walls` (pure, Lune-tested): floor-side detection per edge.
-  - X edge at (x, z) touches tiles (x, z−1) and (x, z); Z edge at (x, z) touches tiles (x−1, z) and (x, z).
-  - Each edge gets a side: `+`, `−`, or `center` (floor on neither or both sides → Centered).
-  - Wall is offset half its thickness **away from the floor**, so its inner face is flush with the floor edge.
-  - Runs are split where the side changes, so one drag can become several correctly-aligned parts.
-- Wall parts get a `Side` attribute so positions and data survive reloading the place.
-- Wall preview shows the aligned position live while dragging.
-- Alignment is decided at placement; existing walls are never re-aligned (mode switch or later floors don't move them). Optional re-alignment is in IDEAS.md.
-- Not included: corner fixing (corners in Edge mode won't meet perfectly).
+Built as planned. Toggle starts from `Config.AlignmentMode`; walls placed before step 5 load as Centered (no `Side` attribute).
 
 ## Step 6: Erase tool
 - Panel: an **Erase** button (one active tool at a time, like Floor / Wall).

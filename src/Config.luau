@@ -38,6 +38,7 @@ Config.WallThickness = 0.5
 Config.WallBaseOffset = 0 -- wall bottom = Grid.originY + this (0 = stands on the grid plane, through the floor)
 Config.WallColor = { r = 234, g = 230, b = 222 }
 Config.WallMaterial = "SmoothPlastic"
+Config.AlignmentMode = "Centered" -- starting mode: "Centered" | "EdgeAligned" (toggled in the panel)
 
 -- Preview
 Config.VertexMarkerSize = 0.8
