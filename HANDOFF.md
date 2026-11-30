@@ -1,42 +1,35 @@
 # HANDOFF — Sims-Styled-Building
-_Updated: 2026-11-29 · Milestone: v0, step 7 of 7 built, waiting for Studio test_
+_Updated: 2026-11-29 · Milestone: v0 complete (steps 1–7 + 5b done and tested in Studio)_
 
 Roblox Studio plugin for Sims/Bloxburg-style building (walls + floors on a grid). Rojo + Luau.
-Repo: https://github.com/poison-fox/Sims-Styled-Building (public). Spec, rules and gate: `CLAUDE.md`. Upcoming steps: `ROADMAP.md`.
+Repo: https://github.com/poison-fox/Sims-Styled-Building (public). Spec, rules and gate: `CLAUDE.md`. Plans: `ROADMAP.md`. Later ideas: `IDEAS.md`.
 
-## Done
-- Steps 1–5 and 5b committed: toolbar + panel, grid snapping, floor tool, wall tool, EdgeAligned (outer) and InnerEdge modes. `src` reorganised into `Core/ Studio/ Tools/ UI/`.
-- **7 commits not pushed yet** (`git push`).
-- Step 6 (Erase tool: wall line + rectangle; brush kept behind Config) committed.
-- Step 7 (duplicate warnings: Output `warn()` + panel status line) built, gate passing (75 Lune tests), **uncommitted**. Waiting for the user's Studio test.
+## Done (all tested in Studio)
+- Toolbar button + dock panel; Floor, Wall, Erase tools; alignment toggle; status line.
+- Floor tool: drag a rectangle; new tiles merged into greedy rectangles (one part each).
+- Wall tool: drag along grid edges; one part per straight run. Modes: Centered, EdgeAligned (outer), InnerEdge.
+- Erase: press on a wall = erase along that wall only; else rectangle (floor tiles inside + walls strictly inside; border walls kept). Rest of each part rebuilt.
+- Duplicates skipped with Output `warn()` + panel status line.
+- Gate passing (75 Lune tests). **Commits not pushed yet**: run `git push`.
+- Untested: brush erase (`Config.EraseMode = "Brush"`, `src/Tools/EraseBrushTool.luau`).
 
 ## Next
-1. User finishes the step 7 checks in TESTING.md → commit `step 7: duplicate warnings` → `git push`.
-2. v0 wrap-up (see ROADMAP.md).
+1. `git push`.
+2. Plan the next version with the user: pick from IDEAS.md, write it into ROADMAP.md (and CLAUDE.md scope) before building.
 
 ## Known issues / gotchas
-- Studio only loads a rebuilt plugin after a restart.
-- Corners don't meet cleanly (notches in Centered, gaps/overlaps in the edge modes); corner fixing is out of scope.
-- No size limit on floor drags; a huge drag freezes Studio for a while (an optional cap in Config was offered).
-- Rectangle erase only removes walls strictly inside it; to remove walls alone, press on the wall and drag along it (wall line erase).
-- The brush erase (`Config.EraseMode = "Brush"`) is untested in Studio.
-- Floors from before the step 3 merge change (`TileX`/`TileZ` attributes, `Build/Floors`) aren't recognised; delete them.
-- Lune requires: `tests/init.luau` uses `@self/...`; specs use `../src/Core/...`. Core modules don't require each other (string requires may not work in Studio plugins), so small types and keys are duplicated (e.g. `Walls` / `WallData` edge key, `GridSpec`).
-- Python isn't installed; use the Edit tool or sed, not Python scripts.
-- Project lives in OneDrive, and sync can corrupt `.git`. Move it (e.g. `C:\dev\`) if odd git errors appear.
-- `gh` CLI not installed. Rokit not installed (`rokit.toml` untested).
+- Studio only loads a rebuilt plugin after a restart (`rojo build default.project.json --plugin SimsStyledBuilding.rbxm`).
+- Corners don't meet cleanly in any mode (corner fixing out of scope).
+- No size limit on floor drags; a huge drag freezes Studio for a while.
+- Floors from before step 3 (`TileX`/`TileZ`, `Build/Floors`) aren't recognised; delete them.
+- Core modules don't require each other (string requires may not work in plugins), so small types/keys are duplicated (`Walls`/`WallData` edge key, `GridSpec`). Tests require `../src/Core/...`; `tests/init.luau` uses `@self/...`.
+- Python isn't installed; use the Edit tool or sed.
+- Project lives in OneDrive (sync can corrupt `.git`). `gh` and Rokit not installed.
 
 ## Decisions
-- v0 = walls + floors only; Studio-only dev tool.
-- One output folder `Workspace/Build`; parts identified by attributes:
-  - floors: `Kind = "Floor"`, `MinX/MinZ/MaxX/MaxZ`
-  - walls: `Kind = "Wall"`, `Axis/Line/From/To`, `Offset` (+1 / −1 / 0 shift direction). Older walls: `Side` (step 5) loads as `Offset = -Side`; neither (step 4) loads as Centered.
-- Floors merged into greedy rectangles per drag; walls one part per straight run with the same offset. Data kept per tile / edge.
-- `BuildStore` rebuilds data from parts on load and watches the folder, so Delete, Ctrl+Z, Ctrl+Y, erase and reopening the place stay in sync. Each placement / erase is one ChangeHistory step.
-- Mouse position = ray hit on the grid plane (Y = originY) for Floor / Wall; Erase raycasts against `Workspace/Build` only.
-- Wall bottom at the grid plane (through the floor).
-- Alignment modes: Centered, EdgeAligned (outer, away from the floor), InnerEdge (into the floor; added by user request). One panel toggle cycles them. Decided at placement, never re-aligned (optional re-align is in IDEAS.md).
-- Erase: press on a wall = wall line erase (walls only); else rectangle (user chose it over brush): floor tiles inside + walls strictly inside, border walls kept; brush kept behind Config for a later UI choice; the rest is rebuilt (floors re-merged, walls split, offset kept). Erased part is unparented, not destroyed, so undo restores it.
-- Duplicate warnings (step 7): Output `warn()` + panel status line.
-- Docs: ROADMAP.md (plans), TESTING.md (checks only), HANDOFF.md (state), IDEAS.md (later).
-- StyLua style: tabs, 120 columns, double quotes, LF.
+- One output folder `Workspace/Build`; parts identified by attributes: floors `Kind/MinX/MinZ/MaxX/MaxZ`; walls `Kind/Axis/Line/From/To/Offset` (old `Side` → `Offset = -Side`; none → Centered).
+- Data kept per tile / edge; `BuildStore` rebuilds it from parts on load and watches the folder (Delete, Ctrl+Z/Y, reopen stay in sync). Each placement / erase = one ChangeHistory step; erased parts are unparented so undo restores them.
+- Floor / Wall / rectangle-erase use the ray hit on the grid plane; wall erase uses a raycast against `Workspace/Build`.
+- Wall bottom on the grid plane (through the floor). Alignment decided at placement, never re-aligned.
+- InnerEdge, wall line erase and rectangle erase were added or chosen by the user during v0; brush kept behind Config for a later UI toggle (IDEAS.md).
+- Docs: ROADMAP.md (plans), TESTING.md (checks only), HANDOFF.md (state), IDEAS.md (later). StyLua: tabs, 120 cols, LF.
