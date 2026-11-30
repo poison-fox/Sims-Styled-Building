@@ -12,6 +12,7 @@ local FloorData = require(script.Parent.Parent.Core.FloorData)
 local TileMerge = require(script.Parent.Parent.Core.TileMerge)
 local WallData = require(script.Parent.Parent.Core.WallData)
 local Walls = require(script.Parent.Parent.Core.Walls)
+local Warnings = require(script.Parent.Parent.Core.Warnings)
 
 local BuildStore = {}
 BuildStore.__index = BuildStore
@@ -22,6 +23,7 @@ type Fields = {
 	folder: Folder?,
 	connections: { RBXScriptConnection },
 	alignMode: Walls.AlignMode, -- used for new walls only; existing walls keep their Offset
+	onWarning: ((string) -> ())?, -- called with a message when a placement skips duplicates
 }
 export type BuildStore = typeof(setmetatable({} :: Fields, BuildStore))
 
@@ -33,6 +35,7 @@ function BuildStore.new(alignMode: Walls.AlignMode): BuildStore
 			folder = nil,
 			connections = {},
 			alignMode = alignMode,
+			onWarning = nil,
 		} :: Fields,
 		BuildStore
 	)
@@ -121,6 +124,14 @@ function BuildStore.record(self: BuildStore, name: string, fn: (Folder) -> ())
 	end
 end
 
+-- Report skipped duplicates (Output warning + panel status, via onWarning).
+function BuildStore.warnSkipped(self: BuildStore, kind: Warnings.Kind, count: number)
+	local message = Warnings.skipped(Config.WarningPrefix, kind, count)
+	if message and self.onWarning then
+		self.onWarning(message)
+	end
+end
+
 -- Place floors on the given tiles, skipping ones that already have a floor. New tiles are merged
 -- into as few rectangles as practical, one part each. Returns (placed tiles, skipped tiles).
 function BuildStore.placeFloors(self: BuildStore, tiles: { FloorData.Tile }): ({ FloorData.Tile }, { FloorData.Tile })
@@ -136,6 +147,7 @@ function BuildStore.placeFloors(self: BuildStore, tiles: { FloorData.Tile }): ({
 			end
 		end)
 	end
+	self:warnSkipped("Floor", #skipped)
 	return toPlace, skipped
 end
 
@@ -168,6 +180,7 @@ function BuildStore.placeWalls(self: BuildStore, edges: { Walls.Edge }): ({ Wall
 			end
 		end)
 	end
+	self:warnSkipped("Wall", #skipped)
 	return toPlace, skipped
 end
 

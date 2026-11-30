@@ -84,6 +84,12 @@ end, function()
 end)
 panel:setAlignMode(alignMode)
 
+-- Duplicate warnings go to the Output window and the panel status line.
+store.onWarning = function(message: string)
+	warn(message)
+	panel:setStatus(message)
+end
+
 button.Click:Connect(function()
 	widget.Enabled = not widget.Enabled
 end)

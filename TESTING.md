@@ -111,19 +111,19 @@ Erase (`Config.EraseMode = "Rectangle"`, the default): press on a **wall** to er
 - [x] No errors in the Output window.
 
 ## Step 7: Duplicate skipping + warnings
-_Not built yet; plan in ROADMAP.md. Checks may change once built._
+_Built and tested._
 
-- [ ] Drag a floor partly over an existing one: new tiles placed, and Output shows a warning like `Sims Build: skipped 4 tiles that already have a floor`.
-- [ ] Drag a floor entirely over existing floor: nothing placed, warning shown.
-- [ ] Same for walls: partial overlap places new edges and warns with the skipped edge count; full overlap places nothing and warns.
-- [ ] A drag with no duplicates shows no warning.
-- [ ] The same message appears in a status line at the bottom of the panel and clears after a few seconds.
-- [ ] No errors in the Output window (warnings only).
+- [x] Drag a floor partly over an existing one: new tiles placed, and Output shows a warning like `Sims Build: skipped 4 tiles that already have a floor`.
+- [x] Drag a floor entirely over existing floor: nothing placed, warning shown.
+- [x] Same for walls: partial overlap places new edges and warns with the skipped edge count; full overlap places nothing and warns.
+- [x] A drag with no duplicates shows no warning.
+- [x] The same message appears in a status line at the bottom of the panel and clears after a few seconds.
+- [x] No errors in the Output window (warnings only).
 
 ## v0 done
-- [ ] Draw a room with floors and four walls in Centered mode.
-- [ ] Draw a room with floors and four walls in EdgeAligned (outer) mode.
-- [ ] Draw a room with floors and four walls in InnerEdge mode.
-- [ ] Duplicate floors and walls are skipped with a warning.
-- [ ] Erase removes single floor tiles and wall segments, re-merging what is left.
-- [ ] No errors in the Output window.
+- [x] Draw a room with floors and four walls in Centered mode.
+- [x] Draw a room with floors and four walls in EdgeAligned (outer) mode.
+- [x] Draw a room with floors and four walls in InnerEdge mode.
+- [x] Duplicate floors and walls are skipped with a warning.
+- [x] Erase removes single floor tiles and wall segments, re-merging what is left.
+- [x] No errors in the Output window.

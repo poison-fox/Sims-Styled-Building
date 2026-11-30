@@ -19,13 +19,10 @@ Built and tested.
 Changed (user requests): press on a **wall** to erase along that wall only (floors untouched, snaps like the Wall tool); press elsewhere for **rectangle** erase. Drag a rectangle of tiles; release erases floor tiles inside it and wall segments strictly inside it (border walls kept). Red preview: the rectangle plus a box on each wall segment that will go. The brush version is kept behind `Config.EraseMode = "Brush"` (untested; UI choice in IDEAS.md). Removed parts are unparented so Ctrl+Z restores them. Tested.
 
 ## Step 7: Duplicate skipping + warnings
-- Skipping already works (steps 3–4); `placeFloors` / `placeWalls` return what was skipped.
-- `Core` (pure, Lune-tested): build the warning text from the skipped count (singular / plural, floors vs walls).
-- `warn()` in the Output window, e.g. `Sims Build: skipped 4 tiles that already have a floor` / `skipped 2 wall segments that already have a wall`.
-- `UI/Panel`: a status line at the bottom of the panel showing the same message; clears after a few seconds (duration in Config).
-- A drag that is entirely duplicates places nothing and still warns; a drag with no duplicates shows nothing.
+Built as planned and tested. Text from `Core/Warnings` (prefix `Config.WarningPrefix`); panel status line clears after `Config.StatusSeconds`; erasing never warns.
 
 ## After step 7: v0 wrap-up
-- Run the "v0 done" checklist in `TESTING.md`.
-- Update HANDOFF.md (done / next / known bugs / decisions) and README.md (status, how to build and install the plugin).
-- Out of scope throughout (goes to IDEAS.md if requested): an undo system beyond Studio's Ctrl+Z, corner fixing, wall re-alignment, choosing the output folder.
+Done 2026-11-29: "v0 done" checklist passed, docs updated. v0 is complete.
+
+## Next version
+Not planned yet. Candidates are in `IDEAS.md` (choose output folder, optional wall re-alignment, erase style toggle). Out of v0 scope: corner fixing, doors/windows, rooms, paint, multiple stories, roofs, stairs.

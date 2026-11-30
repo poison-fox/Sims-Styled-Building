@@ -8,6 +8,7 @@ local specs = {
 	require("@self/TileMergeSpec"),
 	require("@self/WallsSpec"),
 	require("@self/WallDataSpec"),
+	require("@self/WarningsSpec"),
 	require("@self/RequiresSpec"),
 }
 

@@ -56,5 +56,9 @@ Config.EraseBrushStep = 6 -- (Brush mode) pixels between extra samples while swe
 -- Panel
 Config.PanelButtonHeight = 32
 Config.PanelPadding = 8
+Config.StatusSeconds = 4 -- how long a warning stays in the panel status line
+
+-- Warnings
+Config.WarningPrefix = "Sims Build" -- start of every warning, e.g. "Sims Build: skipped 4 tiles ..."
 
 return Config

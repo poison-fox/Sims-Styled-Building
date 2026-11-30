@@ -1,18 +1,18 @@
 # HANDOFF — Sims-Styled-Building
-_Updated: 2026-11-29 · Milestone: v0, step 6 of 7 built, waiting for Studio test_
+_Updated: 2026-11-29 · Milestone: v0, step 7 of 7 built, waiting for Studio test_
 
 Roblox Studio plugin for Sims/Bloxburg-style building (walls + floors on a grid). Rojo + Luau.
 Repo: https://github.com/poison-fox/Sims-Styled-Building (public). Spec, rules and gate: `CLAUDE.md`. Upcoming steps: `ROADMAP.md`.
 
 ## Done
 - Steps 1–5 and 5b committed: toolbar + panel, grid snapping, floor tool, wall tool, EdgeAligned (outer) and InnerEdge modes. `src` reorganised into `Core/ Studio/ Tools/ UI/`.
-- **6 commits not pushed yet** (`git push`).
-- Step 6 (Erase tool) built as a rectangle (after a brush attempt, kept behind Config), gate passing (72 Lune tests), **uncommitted**. Waiting for the user's Studio test.
+- **7 commits not pushed yet** (`git push`).
+- Step 6 (Erase tool: wall line + rectangle; brush kept behind Config) committed.
+- Step 7 (duplicate warnings: Output `warn()` + panel status line) built, gate passing (75 Lune tests), **uncommitted**. Waiting for the user's Studio test.
 
 ## Next
-1. User finishes the step 6 checks in TESTING.md → commit `step 6: erase tool` → `git push`.
-2. Step 7: duplicate warnings (Output `warn()` + panel status line), per ROADMAP.md.
-3. v0 wrap-up: "v0 done" checklist in TESTING.md, README status.
+1. User finishes the step 7 checks in TESTING.md → commit `step 7: duplicate warnings` → `git push`.
+2. v0 wrap-up (see ROADMAP.md).
 
 ## Known issues / gotchas
 - Studio only loads a rebuilt plugin after a restart.

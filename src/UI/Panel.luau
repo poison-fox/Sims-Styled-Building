@@ -11,6 +11,8 @@ type Fields = {
 	root: Frame,
 	buttons: { [string]: TextButton },
 	alignButton: TextButton,
+	status: TextLabel,
+	statusToken: number, -- bumps on every setStatus so an old timer doesn't clear a newer message
 	activeTool: string?,
 	themeConnection: RBXScriptConnection,
 }
@@ -70,6 +72,19 @@ function Panel.new(widget: DockWidgetPluginGui, toolNames: { string }, onTool: (
 	local alignButton = makeButton("AlignButton", "", #toolNames + 1, root)
 	alignButton.Activated:Connect(onAlign)
 
+	local status = Instance.new("TextLabel")
+	status.Name = "Status"
+	status.LayoutOrder = #toolNames + 2
+	status.Size = UDim2.fromScale(1, 0)
+	status.AutomaticSize = Enum.AutomaticSize.Y
+	status.BackgroundTransparency = 1
+	status.TextWrapped = true
+	status.TextXAlignment = Enum.TextXAlignment.Left
+	status.Font = Enum.Font.SourceSans
+	status.TextSize = 14
+	status.Text = ""
+	status.Parent = root
+
 	root.Parent = widget
 
 	local self = setmetatable(
@@ -77,6 +92,8 @@ function Panel.new(widget: DockWidgetPluginGui, toolNames: { string }, onTool: (
 			root = root,
 			buttons = buttons,
 			alignButton = alignButton,
+			status = status,
+			statusToken = 0,
 			activeTool = nil,
 			themeConnection = nil :: any,
 		} :: Fields,
@@ -103,6 +120,7 @@ function Panel.refresh(self: Panel)
 		styleButton(button, name == self.activeTool)
 	end
 	styleButton(self.alignButton, false)
+	self.status.TextColor3 = themeColor(Enum.StudioStyleGuideColor.WarningText)
 end
 
 function Panel.setActiveTool(self: Panel, name: string?)
@@ -112,6 +130,18 @@ end
 
 function Panel.setAlignMode(self: Panel, mode: string)
 	self.alignButton.Text = ALIGN_LABELS[mode] or mode
+end
+
+-- Show a message in the status line; it clears itself after Config.StatusSeconds.
+function Panel.setStatus(self: Panel, text: string)
+	self.statusToken += 1
+	local token = self.statusToken
+	self.status.Text = text
+	task.delay(Config.StatusSeconds, function()
+		if self.statusToken == token and self.status.Parent then
+			self.status.Text = ""
+		end
+	end)
 end
 
 function Panel.destroy(self: Panel)
