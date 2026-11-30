@@ -3,6 +3,8 @@
 
 local Config = require(script.Config)
 local BuildStore = require(script.Studio.BuildStore)
+local EraseBrushTool = require(script.Tools.EraseBrushTool)
+local EraseRectTool = require(script.Tools.EraseRectTool)
 local FloorTool = require(script.Tools.FloorTool)
 local Panel = require(script.UI.Panel)
 local WallTool = require(script.Tools.WallTool)
@@ -46,6 +48,10 @@ local store = BuildStore.new(alignMode)
 local tools: { [string]: Tool } = {
 	Floor = FloorTool.new(mouse, store) :: any,
 	Wall = WallTool.new(mouse, store) :: any,
+	-- Config.EraseMode picks the erase style ("Rectangle" default; "Brush" kept for later, untested in Studio).
+	Erase = (
+			if Config.EraseMode == "Brush" then EraseBrushTool.new(mouse, store) else EraseRectTool.new(mouse, store)
+		) :: any,
 }
 local currentTool: string? = nil
 
@@ -65,7 +71,7 @@ local function setTool(name: string?)
 	end
 end
 
-panel = Panel.new(widget, { "Floor", "Wall" }, function(name)
+panel = Panel.new(widget, { "Floor", "Wall", "Erase" }, function(name)
 	setTool(if currentTool == name then nil else name)
 end, function()
 	-- Affects new walls only; existing walls keep their alignment.

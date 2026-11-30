@@ -110,4 +110,56 @@ return function(test: (string, () -> ()) -> ())
 		local tiles = TileMerge.tilesOf({ minX = -1, minZ = 0, maxX = 1, maxZ = 1 })
 		assert(#tiles == 6, "3x2 = 6")
 	end)
+
+	-- Erase helpers -----------------------------------------------------------------
+
+	local r3: TileMerge.Rect = { minX = 0, minZ = 0, maxX = 2, maxZ = 2 }
+
+	test("TileMerge.without: middle of a 3x3 leaves a 4-rect ring", function()
+		local rest = TileMerge.without(r3, 1, 1)
+		assert(#rest == 4, "ring -> 4, got " .. #rest)
+		assertExactCover(without(Grid.rectTiles(0, 0, 2, 2), 1, 1), rest, "ring")
+	end)
+
+	test("TileMerge.without: corner of a 3x3 leaves 2 rects", function()
+		local rest = TileMerge.without(r3, 2, 2)
+		assert(#rest == 2, "corner -> 2, got " .. #rest)
+		assertExactCover(without(Grid.rectTiles(0, 0, 2, 2), 2, 2), rest, "corner")
+	end)
+
+	test("TileMerge.without: edge-middle of a 3x3 and the only tile", function()
+		local rest = TileMerge.without(r3, 1, 0)
+		assertExactCover(without(Grid.rectTiles(0, 0, 2, 2), 1, 0), rest, "edge middle")
+		assert(
+			#TileMerge.without({ minX = 5, minZ = -1, maxX = 5, maxZ = -1 }, 5, -1) == 0,
+			"single tile -> nothing left"
+		)
+	end)
+
+	test("TileMerge.clampToRect keeps tiles inside the rect", function()
+		local x, z = TileMerge.clampToRect(r3, 3, -1)
+		assert(x == 2 and z == 0, "clamped")
+		x, z = TileMerge.clampToRect(r3, 1, 1)
+		assert(x == 1 and z == 1, "inside unchanged")
+	end)
+
+	test("TileMerge.minus removes several tiles at once", function()
+		local removed = { { x = 0, z = 0 }, { x = 1, z = 1 }, { x = 2, z = 2 } } -- diagonal of a 3x3
+		local rest = TileMerge.minus(r3, removed)
+		local want = Grid.rectTiles(0, 0, 2, 2)
+		for _, t in removed do
+			want = without(want, t.x, t.z)
+		end
+		assertExactCover(want, rest, "diagonal removed")
+		assert(#TileMerge.minus(r3, Grid.rectTiles(0, 0, 2, 2)) == 0, "all removed -> nothing left")
+		assert(#TileMerge.minus(r3, {}) == 1, "nothing removed -> same rect")
+	end)
+
+	test("TileMerge.intersect: overlap, touching and apart", function()
+		local o = TileMerge.intersect(r3, { minX = 1, minZ = -2, maxX = 5, maxZ = 1 })
+		assert(o and o.minX == 1 and o.minZ == 0 and o.maxX == 2 and o.maxZ == 1, "overlap")
+		local edge = TileMerge.intersect(r3, { minX = 2, minZ = 2, maxX = 4, maxZ = 4 })
+		assert(edge and edge.minX == 2 and edge.maxX == 2 and edge.minZ == 2 and edge.maxZ == 2, "shares one tile")
+		assert(TileMerge.intersect(r3, { minX = 3, minZ = 0, maxX = 4, maxZ = 2 }) == nil, "apart")
+	end)
 end

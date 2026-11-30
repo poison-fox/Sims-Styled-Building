@@ -55,7 +55,9 @@ Roblox Studio plugin for building walls and floors on a grid. Built with Rojo, w
 - The user is warned with `warn()` in Output **and** a panel status line that clears after a few seconds.
 
 ### Erase
-- Click a floor or wall to delete just the **tile** or **edge segment** under the mouse. The rest of that part is regenerated (floors re-merged, walls split into runs, alignment kept). One undo step per erase.
+- Press on a **wall**: drag along that wall (snapping like the Wall tool); release erases only those wall segments, never floors. A click erases one segment.
+- Press anywhere else: drag a rectangle of tiles (a click = one tile). Release erases the floor tiles inside it and the wall segments **strictly inside** it; walls on its border are kept (so a room's floor can be cleared without losing its walls). The rest of each affected part is regenerated (floors re-merged, walls split into runs, alignment kept). One undo step per drag.
+- A brush style exists in code behind `Config.EraseMode = "Brush"` (untested); choosing between them in the UI is in IDEAS.md.
 
 ### UI
 - Toolbar button opens a dock panel with Floor, Wall, Erase tool buttons and the alignment mode toggle.

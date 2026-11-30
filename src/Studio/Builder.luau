@@ -25,15 +25,22 @@ function Builder.getBuildFolder(create: boolean): Folder?
 	return folder
 end
 
-function Builder.makeFloorPart(rect: TileMerge.Rect): Part
+-- Floor box for a tile rect: center (cx, cy, cz) and size (sx, sy, sz).
+function Builder.floorBox(rect: TileMerge.Rect): (number, number, number, number, number, number)
 	local g = Config.Grid
-	local c = Config.FloorColor
+	local t = Config.FloorThickness
 	local cx, cz, sx, sz = Grid.rectWorld(g, rect.minX, rect.minZ, rect.maxX, rect.maxZ)
+	return cx, g.originY + t / 2, cz, sx, t, sz
+end
+
+function Builder.makeFloorPart(rect: TileMerge.Rect): Part
+	local c = Config.FloorColor
+	local cx, cy, cz, sx, sy, sz = Builder.floorBox(rect)
 	local part = Instance.new("Part")
 	part.Name = "Floor"
 	part.Anchored = true
-	part.Size = Vector3.new(sx, Config.FloorThickness, sz)
-	part.CFrame = CFrame.new(cx, g.originY + Config.FloorThickness / 2, cz)
+	part.Size = Vector3.new(sx, sy, sz)
+	part.CFrame = CFrame.new(cx, cy, cz)
 	part.Color = Color3.fromRGB(c.r, c.g, c.b)
 	part.Material = (Enum.Material :: any)[Config.FloorMaterial]
 	part.TopSurface = Enum.SurfaceType.Smooth

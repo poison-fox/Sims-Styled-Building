@@ -80,4 +80,39 @@ function TileMerge.tilesOf(rect: Rect): { Tile }
 	return tiles
 end
 
+-- Clamp a tile to lie inside a rect (a raycast on a part's edge can land one tile outside it).
+function TileMerge.clampToRect(rect: Rect, tx: number, tz: number): (number, number)
+	return math.clamp(tx, rect.minX, rect.maxX), math.clamp(tz, rect.minZ, rect.maxZ)
+end
+
+-- Overlap of two rects, or nil if they don't overlap.
+function TileMerge.intersect(a: Rect, b: Rect): Rect?
+	local minX, minZ = math.max(a.minX, b.minX), math.max(a.minZ, b.minZ)
+	local maxX, maxZ = math.min(a.maxX, b.maxX), math.min(a.maxZ, b.maxZ)
+	if minX > maxX or minZ > maxZ then
+		return nil
+	end
+	return { minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ }
+end
+
+-- What is left of a rect after removing some of its tiles, merged into rects (empty if none are left).
+function TileMerge.minus(rect: Rect, removed: { Tile }): { Rect }
+	local gone: { [string]: boolean } = {}
+	for _, t in removed do
+		gone[key(t.x, t.z)] = true
+	end
+	local rest = {}
+	for _, t in TileMerge.tilesOf(rect) do
+		if not gone[key(t.x, t.z)] then
+			table.insert(rest, t)
+		end
+	end
+	return TileMerge.rects(rest)
+end
+
+-- What is left of a rect after removing one tile.
+function TileMerge.without(rect: Rect, tx: number, tz: number): { Rect }
+	return TileMerge.minus(rect, { { x = tx, z = tz } })
+end
+
 return TileMerge

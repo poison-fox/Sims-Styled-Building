@@ -126,4 +126,21 @@ return function(test: (string, () -> ()) -> ())
 		local tx, tz = Grid.tileCenter(offset, 3, -2)
 		assert(cx == tx and cz == tz, "same center")
 	end)
+
+	test("samplePoints spaces points at most `step` apart and ends at B", function()
+		local pts = Grid.samplePoints(0, 0, 30, 40, 6) -- distance 50
+		assert(#pts == 9, "ceil(50 / 6) = 9 points, got " .. #pts)
+		local px, py = 0, 0
+		for _, p in pts do
+			local d = math.sqrt((p[1] - px) ^ 2 + (p[2] - py) ^ 2)
+			assert(d <= 6 + 1e-9, "gap too big: " .. d)
+			px, py = p[1], p[2]
+		end
+		assert(px == 30 and py == 40, "ends at B")
+	end)
+
+	test("samplePoints with no movement returns just B", function()
+		local pts = Grid.samplePoints(5, 5, 5, 5, 6)
+		assert(#pts == 1 and pts[1][1] == 5 and pts[1][2] == 5, "one point")
+	end)
 end

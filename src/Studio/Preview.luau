@@ -9,8 +9,8 @@ Preview.__index = Preview
 
 export type Preview = typeof(setmetatable({} :: { part: Part }, Preview))
 
-function Preview.new(name: string, shape: Enum.PartType?): Preview
-	local c = Config.PreviewColor
+function Preview.new(name: string, shape: Enum.PartType?, rgb: { r: number, g: number, b: number }?): Preview
+	local c = rgb or Config.PreviewColor
 	local part = Instance.new("Part")
 	part.Name = name
 	part.Shape = shape or Enum.PartType.Block

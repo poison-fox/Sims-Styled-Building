@@ -2,13 +2,13 @@
 
 A Roblox Studio plugin for building walls and floors on a grid, in the style of The Sims / Bloxburg. Built with Rojo and written in Luau.
 
-**Status:** v0 in development. Floor and wall tools work; EdgeAligned walls, Erase and duplicate warnings are next (see [ROADMAP.md](ROADMAP.md)).
+**Status:** v0 in development. Floor and wall tools (three alignment modes) work; the erase tool is being tested; duplicate warnings are next (see [ROADMAP.md](ROADMAP.md)).
 
 ## v0 features
 - Floor tool: drag a rectangle of tiles on a fixed 4-stud grid; each drag becomes as few parts as possible.
-- Wall tool: drag axis-aligned walls along grid edges; each straight wall is one part. Centered or EdgeAligned placement (EdgeAligned planned).
-- Erase tool (planned): click to remove a single floor tile or wall segment.
-- Floors and walls that already exist are skipped (warning planned).
+- Wall tool: drag axis-aligned walls along grid edges; each straight wall is one part. Alignment: Centered, Outer Edge (outside the floor) or Inner Edge (inside the floor).
+- Erase tool: press on a wall and drag along it to remove just those wall segments, or drag a rectangle elsewhere to remove the floor tiles and inner walls in it (walls on its border stay); the rest of each part is rebuilt.
+- Floors and walls that already exist are skipped (warning coming in step 7).
 - Everything goes in `Workspace/Build`.
 
 ## Install

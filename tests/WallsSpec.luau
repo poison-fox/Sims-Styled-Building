@@ -216,4 +216,86 @@ return function(test: (string, () -> ()) -> ())
 		cx, _, _, sx = Walls.box(grid, run, 12, 0.5, 0)
 		assert(near(cx + sx / 2, 8), "offset -1: +X face at x = 8")
 	end)
+
+	-- Erase helpers -----------------------------------------------------------------
+
+	test("posAt picks the segment under the point and clamps to the run", function()
+		local xr = { axis = "X" :: Walls.Axis, line = 0, from = 0, to = 2, offset = 0 }
+		assert(Walls.posAt(grid, xr, 5, 0.1) == 1, "x = 5 -> segment 1")
+		assert(Walls.posAt(grid, xr, 12, 0) == 2, "end face clamps to last segment")
+		assert(Walls.posAt(grid, xr, -0.1, 0) == 0, "start face clamps to first segment")
+		local zr = { axis = "Z" :: Walls.Axis, line = 3, from = -2, to = 1, offset = 1 }
+		assert(Walls.posAt(grid, zr, 12, -5) == -2, "Z run uses z")
+		assert(
+			Walls.posAt(offset, { axis = "X" :: Walls.Axis, line = 0, from = 0, to = 3, offset = 0 }, 15, 0) == 1,
+			"grid origin"
+		)
+	end)
+
+	test("splitRun: middle, ends and single segment, keeping offset", function()
+		local run = { axis = "Z" :: Walls.Axis, line = 2, from = 0, to = 2, offset = -1 }
+		local mid = Walls.splitRun(run, 1)
+		assert(#mid == 2, "middle -> 2 runs")
+		assert(mid[1].from == 0 and mid[1].to == 0 and mid[2].from == 2 and mid[2].to == 2, "both ends kept")
+		for _, r in mid do
+			assert(r.axis == "Z" and r.line == 2 and r.offset == -1, "axis / line / offset kept")
+		end
+		local first = Walls.splitRun(run, 0)
+		assert(#first == 1 and first[1].from == 1 and first[1].to == 2, "first segment removed")
+		local last = Walls.splitRun(run, 2)
+		assert(#last == 1 and last[1].from == 0 and last[1].to == 1, "last segment removed")
+		assert(#Walls.splitRun(Walls.segment(run, 1), 1) == 0, "single segment -> nothing left")
+	end)
+
+	test("segment is a one-edge run with the same alignment", function()
+		local s = Walls.segment({ axis = "X" :: Walls.Axis, line = 4, from = 0, to = 5, offset = 1 }, 3)
+		assert(s.from == 3 and s.to == 3 and s.line == 4 and s.offset == 1 and s.axis == "X", "segment")
+	end)
+
+	test("minus removes several segments, splitting into runs with the same alignment", function()
+		local run = { axis = "X" :: Walls.Axis, line = 1, from = 0, to = 5, offset = 1 }
+		local rest = Walls.minus(run, { 1, 3, 4 })
+		assert(#rest == 3, "3 runs left, got " .. #rest)
+		assert(rest[1].from == 0 and rest[1].to == 0, "first")
+		assert(rest[2].from == 2 and rest[2].to == 2, "second")
+		assert(rest[3].from == 5 and rest[3].to == 5, "third")
+		for _, r in rest do
+			assert(r.axis == "X" and r.line == 1 and r.offset == 1, "alignment kept")
+		end
+		assert(#Walls.minus(run, { 0, 1, 2, 3, 4, 5 }) == 0, "all removed")
+		local same = Walls.minus(run, {})
+		assert(#same == 1 and same[1].from == 0 and same[1].to == 5, "nothing removed")
+	end)
+
+	test("insideRect: inner edges yes, border and outside edges no", function()
+		-- tile rectangle 0..2 x 0..2 (a 3x3); its border lines are x = 0, x = 3, z = 0, z = 3
+		local function inside(axis: Walls.Axis, x: number, z: number): boolean
+			return Walls.insideRect({ axis = axis, x = x, z = z }, 0, 0, 2, 2)
+		end
+		assert(inside("X", 1, 1), "X edge between rows 0 and 1")
+		assert(inside("Z", 2, 0), "Z edge between columns 1 and 2")
+		assert(not inside("X", 0, 0), "bottom border")
+		assert(not inside("X", 1, 3), "top border")
+		assert(not inside("Z", 0, 1), "left border")
+		assert(not inside("Z", 3, 1), "right border")
+		assert(not inside("X", 3, 1), "outside to the right")
+		assert(not Walls.insideRect({ axis = "X", x = 0, z = 0 }, 0, 0, 0, 0), "a single tile has no inside edges")
+		assert(Walls.insideRect({ axis = "X", x = 0, z = 1 }, 0, 0, 0, 1), "1x2 rectangle: its middle edge")
+	end)
+
+	test("posAlong gives the segment along an axis without clamping", function()
+		assert(Walls.posAlong(grid, "X", 9, 100) == 2, "X uses x")
+		assert(Walls.posAlong(grid, "Z", 100, -0.5) == -1, "Z uses z, negative")
+		assert(Walls.posAlong(offset, "X", 15, 0) == 1, "grid origin")
+	end)
+
+	test("lineEdges lists one wall line between two positions in either order", function()
+		local e = Walls.lineEdges("Z", 3, 2, -1)
+		assert(#e == 4, "4 edges")
+		for i, edge in e do
+			assert(edge.axis == "Z" and edge.x == 3 and edge.z == i - 2, "edge " .. i)
+		end
+		local one = Walls.lineEdges("X", 0, 5, 5)
+		assert(#one == 1 and one[1].x == 5 and one[1].z == 0, "single segment")
+	end)
 end

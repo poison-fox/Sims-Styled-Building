@@ -6,6 +6,8 @@
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
 local Builder = require(script.Parent.Builder)
+local Config = require(script.Parent.Parent.Config)
+local Grid = require(script.Parent.Parent.Core.Grid)
 local FloorData = require(script.Parent.Parent.Core.FloorData)
 local TileMerge = require(script.Parent.Parent.Core.TileMerge)
 local WallData = require(script.Parent.Parent.Core.WallData)
@@ -167,6 +169,169 @@ function BuildStore.placeWalls(self: BuildStore, edges: { Walls.Edge }): ({ Wall
 		end)
 	end
 	return toPlace, skipped
+end
+
+-- One erasable piece: a single floor tile (rect + tile) or a single wall edge (run + pos) of a part.
+export type EraseTarget = {
+	part: BasePart,
+	rect: TileMerge.Rect?,
+	tx: number,
+	tz: number,
+	run: Walls.Run?,
+	pos: number,
+}
+
+-- The piece of one of our parts under world point (x, z), or nil if inst isn't one of our parts.
+function BuildStore.eraseTarget(self: BuildStore, inst: Instance, x: number, z: number): EraseTarget?
+	self:sync()
+	if not self.folder or inst.Parent ~= self.folder or not inst:IsA("BasePart") then
+		return nil
+	end
+	local rect = Builder.readFloorRect(inst)
+	if rect then
+		local tx, tz = Grid.worldToTile(Config.Grid, x, z)
+		tx, tz = TileMerge.clampToRect(rect, tx, tz)
+		return { part = inst, rect = rect, tx = tx, tz = tz, run = nil, pos = 0 }
+	end
+	local run = Builder.readWallRun(inst)
+	if run then
+		local pos = Walls.posAt(Config.Grid, run, x, z)
+		return { part = inst, rect = nil, tx = 0, tz = 0, run = run, pos = pos }
+	end
+	return nil
+end
+
+-- The erasable piece hit by a ray: raycast against Workspace/Build only (previews are never hit).
+function BuildStore.raycastTarget(self: BuildStore, origin: Vector3, direction: Vector3): EraseTarget?
+	self:sync()
+	local folder = self.folder
+	if not folder then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { folder }
+	local hit = workspace:Raycast(origin, direction.Unit * Config.EraseRayLength, params)
+	if not hit then
+		return nil
+	end
+	-- Nudge the hit point slightly into the part so a hit on a face between tiles picks the part's own tile.
+	local p = hit.Position - hit.Normal * 0.01
+	return self:eraseTarget(hit.Instance, p.X, p.Z)
+end
+
+-- Every wall segment that sits on one of the given edges (from any wall part).
+function BuildStore.edgeTargets(self: BuildStore, edges: { Walls.Edge }): { EraseTarget }
+	self:sync()
+	local targets: { EraseTarget } = {}
+	local folder = self.folder
+	if not folder then
+		return targets
+	end
+	local wanted: { [string]: boolean } = {}
+	for _, e in edges do
+		wanted[WallData.key(e)] = true
+	end
+	for _, child in folder:GetChildren() do
+		local run = if child:IsA("BasePart") then Builder.readWallRun(child) else nil
+		if run then
+			for _, e in Walls.edgesOf(run) do
+				if wanted[WallData.key(e)] then
+					local pos = if run.axis == "X" then e.x else e.z
+					table.insert(
+						targets,
+						{ part = child :: BasePart, rect = nil, tx = 0, tz = 0, run = run, pos = pos }
+					)
+				end
+			end
+		end
+	end
+	return targets
+end
+
+-- Every piece a rectangle erase would remove: floor tiles inside the tile rectangle, and wall segments
+-- strictly inside it (walls on its border are kept).
+function BuildStore.rectTargets(
+	self: BuildStore,
+	minX: number,
+	minZ: number,
+	maxX: number,
+	maxZ: number
+): { EraseTarget }
+	self:sync()
+	local targets: { EraseTarget } = {}
+	local folder = self.folder
+	if not folder then
+		return targets
+	end
+	local area = { minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ }
+	for _, child in folder:GetChildren() do
+		if child:IsA("BasePart") then
+			local rect = Builder.readFloorRect(child)
+			local run = if rect then nil else Builder.readWallRun(child)
+			if rect then
+				local overlap = TileMerge.intersect(rect, area)
+				if overlap then
+					for _, t in TileMerge.tilesOf(overlap) do
+						table.insert(targets, { part = child, rect = rect, tx = t.x, tz = t.z, run = nil, pos = 0 })
+					end
+				end
+			elseif run then
+				for _, e in Walls.edgesOf(run) do
+					if Walls.insideRect(e, minX, minZ, maxX, maxZ) then
+						local pos = if run.axis == "X" then e.x else e.z
+						table.insert(targets, { part = child, rect = nil, tx = 0, tz = 0, run = run, pos = pos })
+					end
+				end
+			end
+		end
+	end
+	return targets
+end
+
+-- Erase many pieces as one undo step: each affected part is removed and what is left of it rebuilt.
+-- The folder watcher updates the data (removed parts' tiles / edges out, rebuilt parts' back in).
+function BuildStore.eraseMany(self: BuildStore, targets: { EraseTarget })
+	if #targets == 0 then
+		return
+	end
+	-- Group pieces by part.
+	local parts: { BasePart } = {}
+	local byPart: { [BasePart]: { EraseTarget } } = {}
+	for _, t in targets do
+		if not byPart[t.part] then
+			byPart[t.part] = {}
+			table.insert(parts, t.part)
+		end
+		table.insert(byPart[t.part], t)
+	end
+
+	self:record("Erase", function(folder)
+		for _, part in parts do
+			if part.Parent == folder then
+				local pieces = byPart[part]
+				local first = pieces[1]
+				part.Parent = nil
+				if first.rect then
+					local tiles = {}
+					for _, t in pieces do
+						table.insert(tiles, { x = t.tx, z = t.tz })
+					end
+					for _, rect in TileMerge.minus(first.rect, tiles) do
+						Builder.makeFloorPart(rect).Parent = folder
+					end
+				elseif first.run then
+					local positions = {}
+					for _, t in pieces do
+						table.insert(positions, t.pos)
+					end
+					for _, run in Walls.minus(first.run, positions) do
+						Builder.makeWallPart(run).Parent = folder
+					end
+				end
+			end
+		end
+	end)
 end
 
 function BuildStore.destroy(self: BuildStore)

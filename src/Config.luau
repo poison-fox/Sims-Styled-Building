@@ -47,6 +47,12 @@ Config.PreviewMaterial = "SmoothPlastic"
 Config.PreviewTransparency = 0.6
 Config.PreviewInflate = 0.05 -- extra size so the preview doesn't z-fight with placed parts
 
+-- Erase
+Config.EraseMode = "Rectangle" -- "Rectangle" (drag a box) | "Brush" (sweep; kept for later, untested in Studio)
+Config.ErasePreviewColor = { r = 255, g = 70, b = 70 }
+Config.EraseRayLength = 2000 -- how far Erase looks for parts under the mouse
+Config.EraseBrushStep = 6 -- (Brush mode) pixels between extra samples while sweeping, so fast sweeps don't skip pieces
+
 -- Panel
 Config.PanelButtonHeight = 32
 Config.PanelPadding = 8

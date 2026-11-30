@@ -164,6 +164,75 @@ function Walls.edgesOf(run: Run): { Edge }
 	return edges
 end
 
+-- Is the edge strictly inside the tile rectangle minX..maxX, minZ..maxZ (both sides of it are tiles of the
+-- rectangle)? Edges on the rectangle's border are not inside.
+function Walls.insideRect(e: Edge, minX: number, minZ: number, maxX: number, maxZ: number): boolean
+	local nx, nz, px, pz = Walls.edgeTiles(e)
+	return nx >= minX
+		and nx <= maxX
+		and nz >= minZ
+		and nz <= maxZ
+		and px >= minX
+		and px <= maxX
+		and pz >= minZ
+		and pz <= maxZ
+end
+
+-- Edge position along an axis under world point (x, z): which 4-stud segment of a line on that axis it is over.
+function Walls.posAlong(grid: GridSpec, axis: Axis, x: number, z: number): number
+	local s = grid.tileSize
+	return if axis == "X" then math.floor((x - grid.originX) / s) else math.floor((z - grid.originZ) / s)
+end
+
+-- Edge position in a run under world point (x, z): the segment along the run's axis, clamped to the run.
+function Walls.posAt(grid: GridSpec, run: Run, x: number, z: number): number
+	return math.clamp(Walls.posAlong(grid, run.axis, x, z), run.from, run.to)
+end
+
+-- Edges on one wall line (axis + line) between positions a and b inclusive, in either order.
+function Walls.lineEdges(axis: Axis, line: number, a: number, b: number): { Edge }
+	local edges: { Edge } = {}
+	for p = math.min(a, b), math.max(a, b) do
+		if axis == "X" then
+			table.insert(edges, { axis = "X", x = p, z = line })
+		else
+			table.insert(edges, { axis = "Z", x = line, z = p })
+		end
+	end
+	return edges
+end
+
+-- A one-edge run at position pos, with the same axis, line and offset as run.
+function Walls.segment(run: Run, pos: number): Run
+	return { axis = run.axis, line = run.line, from = pos, to = pos, offset = run.offset }
+end
+
+-- What is left of a run after removing the edges at the given positions, keeping axis, line and offset.
+function Walls.minus(run: Run, positions: { number }): { Run }
+	local gone: { [number]: boolean } = {}
+	for _, p in positions do
+		gone[p] = true
+	end
+	local out: { Run } = {}
+	local current: Run? = nil
+	for p = run.from, run.to do
+		if gone[p] then
+			current = nil
+		elseif current then
+			current.to = p
+		else
+			current = { axis = run.axis, line = run.line, from = p, to = p, offset = run.offset }
+			table.insert(out, current :: Run)
+		end
+	end
+	return out
+end
+
+-- What is left of a run after removing the edge at pos: 0, 1 or 2 runs.
+function Walls.splitRun(run: Run, pos: number): { Run }
+	return Walls.minus(run, { pos })
+end
+
 -- Wall box for a run: center (cx, cy, cz) and size (sx, sy, sz).
 -- offset 0 straddles the edge line; offset +1 / -1 shifts the wall half its thickness along the
 -- positive / negative perpendicular axis, so one face is flush with the edge line.

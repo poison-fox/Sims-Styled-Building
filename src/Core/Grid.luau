@@ -69,6 +69,19 @@ function Grid.rectWorld(
 	return grid.originX + minX * s + sizeX / 2, grid.originZ + minZ * s + sizeZ / 2, sizeX, sizeZ
 end
 
+-- Points from A to B (2D, e.g. screen pixels) spaced at most `step` apart, excluding A, ending exactly at B.
+-- Used by the erase brush so a fast mouse sweep doesn't skip pieces.
+function Grid.samplePoints(ax: number, ay: number, bx: number, by: number, step: number): { { number } }
+	local dist = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
+	local n = math.max(1, math.ceil(dist / step))
+	local points = {}
+	for i = 1, n do
+		local t = i / n
+		table.insert(points, { ax + (bx - ax) * t, ay + (by - ay) * t })
+	end
+	return points
+end
+
 -- Intersect a ray with the horizontal plane y = planeY.
 -- Returns the hit (x, z), or nil if the ray is parallel to or points away from the plane.
 function Grid.rayToPlaneY(

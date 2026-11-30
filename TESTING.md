@@ -85,20 +85,30 @@ _Built and tested._
 - [x] No errors in the Output window.
 
 ## Step 6: Erase tool
-_Not built yet; plan in ROADMAP.md. Checks may change once built._
+_Built and tested._
 
-- [ ] Panel shows an **Erase** button; only one tool is active at a time.
-- [ ] Hovering a floor shows a red preview over just the **one tile** under the mouse; hovering a wall shows red over just the **one edge segment** (4 studs) under the mouse. Hovering anything else (baseplate, other parts) shows nothing.
-- [ ] Click the middle tile of a 3×3 floor: only that tile disappears; the rest stays as a few merged parts (a ring = 4 parts) with no gaps or overlaps.
-- [ ] Click a corner tile of a 3×3: only that tile goes; the rest is re-merged (2 parts).
-- [ ] Erase a single-tile floor: the part is removed entirely.
-- [ ] Click the middle segment of a 3-segment wall: it splits into two walls with a 4-stud gap; the end segments stay put (same alignment as before, in both modes).
-- [ ] Clicking empty space or a non-build part does nothing.
-- [ ] After erasing, drawing over the gap places a new floor / wall there (data was updated).
-- [ ] Each erase is one Ctrl+Z step: Ctrl+Z restores the original part(s) exactly; drawing over them then skips them as duplicates.
-- [ ] Preview parts can't be erased or block the click.
-- [ ] Picking a Studio tool or closing the panel turns Erase off and removes the red preview.
-- [ ] No errors in the Output window.
+- [x] Panel shows an **Erase** button; only one tool is active at a time.
+Erase (`Config.EraseMode = "Rectangle"`, the default): press on a **wall** to erase along that wall only; press anywhere else to drag a **rectangle**.
+- [x] Erase on, not dragging, mouse over floor or ground: a red tile follows the mouse on the grid, like the Floor tool's preview.
+- [x] Click (no drag) the middle tile of a 3×3 floor: only that tile disappears; the rest stays as merged parts (a ring = 4 parts) with no gaps or overlaps.
+- [x] Click a corner tile of a 3×3: only that tile goes; the rest is re-merged (2 parts).
+- [x] Click a single-tile floor: the part is removed entirely.
+- [x] Partial floor erase: place a 4×4 floor. With Erase on, press on its corner tile and drag to the tile diagonally next to it (one across, one in), then release.
+  - While dragging, a red box grows from the tile you pressed on to the tile under the mouse, snapping tile by tile (here it covers 2×2 tiles).
+  - On release, exactly the tiles under the red box disappear (a 2×2 hole in the corner). The other 12 tiles stay, with no gaps or overlaps (rebuilt as a few parts).
+- [x] Room test: a 3×3 floor with four walls around it. Drag exactly over the 3×3: the floor goes, **all four walls stay** (they're on the border).
+- [x] Wall inside: draw a wall across the middle of a floor (e.g. along z = 4 through a 3×3 at 0..12). Drag a rectangle that covers tiles on both sides of it: while dragging, that wall's segments show red boxes; on release they go, along with the floor tiles.
+- [x] Partial wall: a rectangle covering only part of an inner wall erases only those segments; the rest of the wall stays, same alignment (check in every mode).
+- [x] **Wall erase (no floor touched):** hover a wall: a red box sits on just the 4-stud segment under the mouse (no red tile). Click it: only that segment goes; the floor under / next to it stays.
+- [x] Press on a wall and drag along it: red boxes grow segment by segment from the pressed one to the one under the mouse (like the Wall tool). Release: exactly those segments go, the rest of the wall stays with the same alignment, and no floor is erased.
+- [x] Wall drag past the end of the wall, or across a gap into another wall on the same line: only existing wall segments on that line are erased.
+- [x] Wall erase works in all three alignment modes (Centered, Outer Edge, Inner Edge), including Inner Edge walls standing on the floor.
+- [x] Pressing on a floor or empty ground still starts a rectangle erase.
+- [x] Dragging a rectangle over empty ground does nothing (no errors).
+- [x] After erasing, drawing over the gap places a new floor / wall there (data was updated).
+- [x] Each drag is one Ctrl+Z step: Ctrl+Z restores all the original part(s) exactly; drawing over them then skips them as duplicates.
+- [x] Picking a Studio tool or closing the panel mid-drag cancels it (nothing erased) and removes the red previews.
+- [x] No errors in the Output window.
 
 ## Step 7: Duplicate skipping + warnings
 _Not built yet; plan in ROADMAP.md. Checks may change once built._
