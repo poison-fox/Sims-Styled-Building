@@ -6,6 +6,7 @@ export type FloorData = { tiles: { [string]: Tile } }
 
 local FloorData = {}
 
+-- Must match TileMerge.key (tests/CoreCopiesSpec checks it).
 function FloorData.key(x: number, z: number): string
 	return string.format("%d,%d", x, z)
 end

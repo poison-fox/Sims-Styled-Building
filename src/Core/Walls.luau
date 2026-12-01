@@ -25,9 +25,11 @@ local Walls = {}
 -- Order the panel toggle cycles through.
 Walls.AlignModes = { "Centered", "EdgeAligned", "InnerEdge" } :: { AlignMode }
 
+-- Edge key; must match WallData.key (Core modules don't require each other; tests/CoreCopiesSpec checks it).
 local function edgeKey(e: Edge): string
 	return string.format("%s:%d,%d", e.axis, e.x, e.z)
 end
+Walls.edgeKey = edgeKey
 
 -- Snap a drag end vertex so the wall is axis-aligned with the start (longer axis wins; ties -> X).
 function Walls.snapEnd(ax: number, az: number, bx: number, bz: number): (number, number)

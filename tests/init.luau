@@ -10,6 +10,7 @@ local specs = {
 	require("@self/WallDataSpec"),
 	require("@self/WarningsSpec"),
 	require("@self/ErasePlanSpec"),
+	require("@self/CoreCopiesSpec"),
 	require("@self/RequiresSpec"),
 }
 

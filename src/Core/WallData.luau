@@ -8,6 +8,7 @@ export type WallData = { edges: { [string]: Edge } }
 
 local WallData = {}
 
+-- Must match Walls.edgeKey (tests/CoreCopiesSpec checks it).
 function WallData.key(e: Edge): string
 	return string.format("%s:%d,%d", e.axis, e.x, e.z)
 end

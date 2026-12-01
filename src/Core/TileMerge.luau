@@ -9,9 +9,11 @@ export type Rect = { minX: number, minZ: number, maxX: number, maxZ: number }
 
 local TileMerge = {}
 
+-- Tile key; must match FloorData.key (Core modules don't require each other; tests/CoreCopiesSpec checks it).
 local function key(x: number, z: number): string
 	return string.format("%d,%d", x, z)
 end
+TileMerge.key = key
 
 function TileMerge.rects(tiles: { Tile }): { Rect }
 	local present: { [string]: boolean } = {}
