@@ -6,6 +6,7 @@
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
+local Pointer = require(script.Parent.Parent.Studio.Pointer)
 local Walls = require(script.Parent.Parent.Core.Walls)
 local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
@@ -39,18 +40,6 @@ function WallTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): WallToo
 	)
 end
 
--- Nearest grid vertex under the mouse on the grid plane, or nil (e.g. pointing at the sky).
-local function hoverVertex(mouse: PluginMouse): Vertex?
-	local g = Config.Grid
-	local o, d = mouse.UnitRay.Origin, mouse.UnitRay.Direction
-	local hx, hz = Grid.rayToPlaneY(o.X, o.Y, o.Z, d.X, d.Y, d.Z, g.originY)
-	if hx == nil or hz == nil then
-		return nil
-	end
-	local vx, vz = Grid.worldToVertex(g, hx, hz)
-	return { x = vx, z = vz }
-end
-
 function WallTool.showMarker(self: WallTool, v: Vertex)
 	local g = Config.Grid
 	local px, pz = Grid.vertexPosition(g, v.x, v.z)
@@ -75,7 +64,8 @@ function WallTool.showRuns(self: WallTool, runs: { Walls.Run })
 end
 
 function WallTool.onMove(self: WallTool)
-	local v = hoverVertex(self.mouse)
+	local vx, vz = Pointer.hoverVertex(self.mouse)
+	local v: Vertex? = if vx and vz then { x = vx, z = vz } else nil
 	local start = self.dragStart
 	if not start then
 		self:showRuns({})
@@ -101,7 +91,8 @@ function WallTool.onMove(self: WallTool)
 end
 
 function WallTool.onDown(self: WallTool)
-	local v = hoverVertex(self.mouse)
+	local vx, vz = Pointer.hoverVertex(self.mouse)
+	local v: Vertex? = if vx and vz then { x = vx, z = vz } else nil
 	if not v then
 		return
 	end

@@ -5,6 +5,7 @@
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
+local Pointer = require(script.Parent.Parent.Studio.Pointer)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
 
 local FloorTool = {}
@@ -32,20 +33,9 @@ function FloorTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): FloorT
 	)
 end
 
--- Tile under the mouse on the grid plane, or nil (e.g. pointing at the sky).
-local function hoverTile(mouse: PluginMouse): Grid.Tile?
-	local g = Config.Grid
-	local o, d = mouse.UnitRay.Origin, mouse.UnitRay.Direction
-	local hx, hz = Grid.rayToPlaneY(o.X, o.Y, o.Z, d.X, d.Y, d.Z, g.originY)
-	if hx == nil or hz == nil then
-		return nil
-	end
-	local tx, tz = Grid.worldToTile(g, hx, hz)
-	return { x = tx, z = tz }
-end
-
 function FloorTool.onMove(self: FloorTool)
-	local tile = hoverTile(self.mouse)
+	local tx, tz = Pointer.hoverTile(self.mouse)
+	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 	if self.dragStart then
 		if tile then
 			self.dragEnd = tile
@@ -65,7 +55,8 @@ function FloorTool.onMove(self: FloorTool)
 end
 
 function FloorTool.onDown(self: FloorTool)
-	local tile = hoverTile(self.mouse)
+	local tx, tz = Pointer.hoverTile(self.mouse)
+	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 	if not tile then
 		return
 	end

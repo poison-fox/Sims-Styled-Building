@@ -11,6 +11,7 @@
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
+local Pointer = require(script.Parent.Parent.Studio.Pointer)
 local Walls = require(script.Parent.Parent.Core.Walls)
 local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
@@ -44,22 +45,6 @@ function EraseRectTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): Er
 		} :: Fields,
 		EraseRectTool
 	)
-end
-
--- Where the mouse ray meets the grid plane, or nil (e.g. pointing at the sky).
-local function planeHit(mouse: PluginMouse): (number?, number?)
-	local g = Config.Grid
-	local o, d = mouse.UnitRay.Origin, mouse.UnitRay.Direction
-	return Grid.rayToPlaneY(o.X, o.Y, o.Z, d.X, d.Y, d.Z, g.originY)
-end
-
-local function hoverTile(mouse: PluginMouse): Grid.Tile?
-	local hx, hz = planeHit(mouse)
-	if hx == nil or hz == nil then
-		return nil
-	end
-	local tx, tz = Grid.worldToTile(Config.Grid, hx, hz)
-	return { x = tx, z = tz }
 end
 
 -- The wall segment under the mouse (raycast against Workspace/Build), or nil if it isn't a wall.
@@ -101,7 +86,7 @@ function EraseRectTool.onMove(self: EraseRectTool)
 	-- Wall line drag: follow the mouse along the pressed wall's line.
 	local wd = self.wallDrag
 	if wd then
-		local hx, hz = planeHit(self.mouse)
+		local hx, hz = Pointer.planeHit(self.mouse)
 		if hx and hz then
 			wd.to = Walls.posAlong(Config.Grid, wd.axis, hx, hz)
 		end
@@ -112,7 +97,8 @@ function EraseRectTool.onMove(self: EraseRectTool)
 
 	-- Rectangle drag.
 	if self.dragStart then
-		local tile = hoverTile(self.mouse)
+		local tx, tz = Pointer.hoverTile(self.mouse)
+		local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 		if tile then
 			self.dragEnd = tile
 		end
@@ -132,7 +118,8 @@ function EraseRectTool.onMove(self: EraseRectTool)
 		return
 	end
 	self:showWalls({})
-	local tile = hoverTile(self.mouse)
+	local tx, tz = Pointer.hoverTile(self.mouse)
+	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 	if tile then
 		local cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = tile.x, minZ = tile.z, maxX = tile.x, maxZ = tile.z })
 		self.area:showBox(cx, cy, cz, sx, sy, sz)
@@ -148,7 +135,8 @@ function EraseRectTool.onDown(self: EraseRectTool)
 		self:onMove()
 		return
 	end
-	local tile = hoverTile(self.mouse)
+	local tx, tz = Pointer.hoverTile(self.mouse)
+	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 	if not tile then
 		return
 	end
