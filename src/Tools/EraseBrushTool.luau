@@ -1,5 +1,7 @@
 --!strict
--- Erase tool, brush style (Studio-only; picked with Config.EraseMode = "Brush"; not yet tested in Studio):
+-- EXPERIMENTAL: never tested in Studio. Kept for a later UI toggle between erase styles (see IDEAS.md);
+-- the default and supported erase is EraseRectTool. Only used when Config.EraseMode = "Brush".
+-- Erase tool, brush style (Studio-only):
 --   hover:   a red box over just the floor tile / wall segment under the mouse
 --   drag:    every tile / segment the mouse sweeps over is added (red boxes)
 --   release: all of them are erased as one undo step; the rest of each affected part is rebuilt
@@ -10,6 +12,9 @@ local Preview = require(script.Parent.Parent.Studio.Preview)
 local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
 local Eraser = require(script.Parent.Parent.Studio.Eraser)
+
+-- Two rays count as the same direction when their unit directions' dot product is above this.
+local SAME_RAY_DOT = 0.9999
 
 local EraseBrushTool = {}
 EraseBrushTool.__index = EraseBrushTool
@@ -31,7 +36,7 @@ function EraseBrushTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): E
 		{
 			mouse = mouse,
 			eraser = Eraser.new(store),
-			previews = Preview.Pool.new("SimsBuildErasePreview", Config.ErasePreviewColor),
+			previews = Preview.Pool.new(Config.PreviewNames.EraseBrush, Config.ErasePreviewColor),
 			brushing = false,
 			selected = {},
 			selectedKeys = {},
@@ -65,11 +70,11 @@ function EraseBrushTool.pixelRay(self: EraseBrushTool): ((number, number) -> Ray
 	local camera = workspace.CurrentCamera
 	local actual = self.mouse.UnitRay.Direction
 	local x, y = self.mouse.X, self.mouse.Y
-	if camera:ViewportPointToRay(x, y).Direction:Dot(actual) > 0.9999 then
+	if camera:ViewportPointToRay(x, y).Direction:Dot(actual) > SAME_RAY_DOT then
 		return function(px: number, py: number): Ray
 			return camera:ViewportPointToRay(px, py)
 		end
-	elseif camera:ScreenPointToRay(x, y).Direction:Dot(actual) > 0.9999 then
+	elseif camera:ScreenPointToRay(x, y).Direction:Dot(actual) > SAME_RAY_DOT then
 		return function(px: number, py: number): Ray
 			return camera:ScreenPointToRay(px, py)
 		end

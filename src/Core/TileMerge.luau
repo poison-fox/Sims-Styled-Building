@@ -112,11 +112,6 @@ function TileMerge.minus(rect: Rect, removed: { Tile }): { Rect }
 	return TileMerge.rects(rest)
 end
 
--- What is left of a rect after removing one tile.
-function TileMerge.without(rect: Rect, tx: number, tz: number): { Rect }
-	return TileMerge.minus(rect, { { x = tx, z = tz } })
-end
-
 -- Tiles of rect that lie inside area (empty if they don't overlap).
 function TileMerge.tilesInRect(rect: Rect, area: Rect): { Tile }
 	local overlap = TileMerge.intersect(rect, area)

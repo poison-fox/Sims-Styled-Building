@@ -8,6 +8,7 @@ A Roblox Studio plugin for building walls and floors on a grid, in the style of 
 - Floor tool: drag a rectangle of tiles on a fixed 4-stud grid; each drag becomes as few parts as possible.
 - Wall tool: drag axis-aligned walls along grid edges; each straight wall is one part. Alignment: Centered, Outer Edge (outside the floor) or Inner Edge (inside the floor).
 - Erase tool: press on a wall and drag along it to remove just those wall segments, or drag a rectangle elsewhere to remove the floor tiles and inner walls in it (walls on its border stay); the rest of each part is rebuilt.
+  - *Experimental:* a brush-style erase (`src/Tools/EraseBrushTool.luau`, enabled with `Config.EraseMode = "Brush"`) exists in code but has never been tested in Studio. The rectangle erase above is the supported one.
 - Floors and walls that already exist are skipped, with a warning in the Output window and the panel.
 - Everything goes in `Workspace/Build`.
 

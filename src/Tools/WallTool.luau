@@ -31,8 +31,8 @@ function WallTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): WallToo
 		{
 			mouse = mouse,
 			store = store,
-			marker = Preview.new("SimsBuildVertexPreview", Enum.PartType.Ball),
-			wallPreviews = Preview.Pool.new("SimsBuildWallPreview"),
+			marker = Preview.new(Config.PreviewNames.Vertex, Enum.PartType.Ball),
+			wallPreviews = Preview.Pool.new(Config.PreviewNames.Wall),
 			dragStart = nil,
 			dragEnd = nil,
 		} :: Fields,

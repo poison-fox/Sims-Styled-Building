@@ -38,8 +38,8 @@ function EraseRectTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): Er
 		{
 			mouse = mouse,
 			eraser = Eraser.new(store),
-			area = Preview.new("SimsBuildEraseArea", nil, Config.ErasePreviewColor),
-			wallPreviews = Preview.Pool.new("SimsBuildEraseWall", Config.ErasePreviewColor),
+			area = Preview.new(Config.PreviewNames.EraseArea, nil, Config.ErasePreviewColor),
+			wallPreviews = Preview.Pool.new(Config.PreviewNames.EraseWall, Config.ErasePreviewColor),
 			dragStart = nil,
 			dragEnd = nil,
 			wallDrag = nil,
@@ -71,7 +71,11 @@ end
 
 -- Wall segments a wall line drag would erase.
 function EraseRectTool.wallDragTargets(self: EraseRectTool, drag: WallDrag): { Eraser.EraseTarget }
-	return self.eraser:edgeTargets(Walls.lineEdges(drag.axis, drag.line, drag.from, drag.to))
+	-- The dragged stretch of the line, pressed segment to current one, in either order.
+	local from, to = math.min(drag.from, drag.to), math.max(drag.from, drag.to)
+	return self.eraser:edgeTargets(
+		Walls.edgesOf({ axis = drag.axis, line = drag.line, from = from, to = to, offset = 0 })
+	)
 end
 
 function EraseRectTool.onMove(self: EraseRectTool)

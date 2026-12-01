@@ -191,7 +191,7 @@ function Walls.insideRect(e: Edge, minX: number, minZ: number, maxX: number, max
 		and pz <= maxZ
 end
 
--- Edge position along an axis under world point (x, z): which 4-stud segment of a line on that axis it is over.
+-- Edge position along an axis under world point (x, z): which one-tile (grid.tileSize) segment of a line on that axis it is over.
 function Walls.posAlong(grid: GridSpec, axis: Axis, x: number, z: number): number
 	local s = grid.tileSize
 	return if axis == "X" then math.floor((x - grid.originX) / s) else math.floor((z - grid.originZ) / s)
@@ -200,19 +200,6 @@ end
 -- Edge position in a run under world point (x, z): the segment along the run's axis, clamped to the run.
 function Walls.posAt(grid: GridSpec, run: Run, x: number, z: number): number
 	return math.clamp(Walls.posAlong(grid, run.axis, x, z), run.from, run.to)
-end
-
--- Edges on one wall line (axis + line) between positions a and b inclusive, in either order.
-function Walls.lineEdges(axis: Axis, line: number, a: number, b: number): { Edge }
-	local edges: { Edge } = {}
-	for p = math.min(a, b), math.max(a, b) do
-		if axis == "X" then
-			table.insert(edges, { axis = "X", x = p, z = line })
-		else
-			table.insert(edges, { axis = "Z", x = line, z = p })
-		end
-	end
-	return edges
 end
 
 -- A one-edge run at position pos, with the same axis, line and offset as run.
@@ -239,11 +226,6 @@ function Walls.minus(run: Run, positions: { number }): { Run }
 		end
 	end
 	return out
-end
-
--- What is left of a run after removing the edge at pos: 0, 1 or 2 runs.
-function Walls.splitRun(run: Run, pos: number): { Run }
-	return Walls.minus(run, { pos })
 end
 
 -- Wall box for a run: center (cx, cy, cz) and size (sx, sy, sz).
@@ -294,6 +276,7 @@ function Walls.positionsInsideRect(run: Run, minX: number, minZ: number, maxX: n
 end
 
 -- Edge run stored in a wall part's attributes, read through get(name), or nil if it isn't one of our walls.
+-- Attribute names and the Kind value "Wall" match ATTR / KIND_WALL in Studio/Builder (Core can't require it).
 -- Current walls store Offset (0 centered, +1 / -1 shift direction).
 function Walls.decodeRun(get: (string) -> any): Run?
 	if get("Kind") ~= "Wall" then
@@ -306,8 +289,8 @@ function Walls.decodeRun(get: (string) -> any): Run?
 	end
 	local offset = get("Offset")
 	if offset == nil then
-		-- Step 5 walls stored Side (floor side) and were always outer-edge aligned: offset = -Side.
-		-- Step 4 walls have neither attribute: centered.
+		-- Walls from older pre-release builds: some stored Side (floor side) and were always outer-edge aligned
+		-- (offset = -Side); the oldest have neither attribute (centered).
 		local side = get("Side")
 		offset = if type(side) == "number" then -side else 0
 	end

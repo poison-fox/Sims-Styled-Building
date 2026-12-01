@@ -242,19 +242,19 @@ return function(test: (string, () -> ()) -> ())
 		)
 	end)
 
-	test("splitRun: middle, ends and single segment, keeping offset", function()
+	test("minus one position: middle, ends and single segment, keeping offset", function()
 		local run = { axis = "Z" :: Walls.Axis, line = 2, from = 0, to = 2, offset = -1 }
-		local mid = Walls.splitRun(run, 1)
+		local mid = Walls.minus(run, { 1 })
 		assert(#mid == 2, "middle -> 2 runs")
 		assert(mid[1].from == 0 and mid[1].to == 0 and mid[2].from == 2 and mid[2].to == 2, "both ends kept")
 		for _, r in mid do
 			assert(r.axis == "Z" and r.line == 2 and r.offset == -1, "axis / line / offset kept")
 		end
-		local first = Walls.splitRun(run, 0)
+		local first = Walls.minus(run, { 0 })
 		assert(#first == 1 and first[1].from == 1 and first[1].to == 2, "first segment removed")
-		local last = Walls.splitRun(run, 2)
+		local last = Walls.minus(run, { 2 })
 		assert(#last == 1 and last[1].from == 0 and last[1].to == 1, "last segment removed")
-		assert(#Walls.splitRun(Walls.segment(run, 1), 1) == 0, "single segment -> nothing left")
+		assert(#Walls.minus(Walls.segment(run, 1), { 1 }) == 0, "single segment -> nothing left")
 	end)
 
 	test("segment is a one-edge run with the same alignment", function()
@@ -299,14 +299,14 @@ return function(test: (string, () -> ()) -> ())
 		assert(Walls.posAlong(offset, "X", 15, 0) == 1, "grid origin")
 	end)
 
-	test("lineEdges lists one wall line between two positions in either order", function()
-		local e = Walls.lineEdges("Z", 3, 2, -1)
+	test("edgesOf maps a line stretch to edges (what the wall line erase drag uses)", function()
+		local e = Walls.edgesOf({ axis = "Z", line = 3, from = -1, to = 2, offset = 0 })
 		assert(#e == 4, "4 edges")
 		for i, edge in e do
-			assert(edge.axis == "Z" and edge.x == 3 and edge.z == i - 2, "edge " .. i)
+			assert(edge.axis == "Z" and edge.x == 3 and edge.z == i - 2, "Z edge " .. i)
 		end
-		local one = Walls.lineEdges("X", 0, 5, 5)
-		assert(#one == 1 and one[1].x == 5 and one[1].z == 0, "single segment")
+		local one = Walls.edgesOf({ axis = "X", line = 0, from = 5, to = 5, offset = 0 })
+		assert(#one == 1 and one[1].axis == "X" and one[1].x == 5 and one[1].z == 0, "single X segment")
 	end)
 
 	test("posOf is the position along the edge's own axis", function()

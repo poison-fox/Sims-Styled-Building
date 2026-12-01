@@ -4,6 +4,12 @@ local TileMerge = require("../src/Core/TileMerge")
 
 type Tile = TileMerge.Tile
 
+-- Every tile between two corner tiles (any order), the way the Floor tool builds a drag.
+local function rectTiles(ax: number, az: number, bx: number, bz: number): { Tile }
+	local minX, minZ, maxX, maxZ = Grid.rectBounds(ax, az, bx, bz)
+	return TileMerge.tilesOf({ minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ })
+end
+
 local function key(x: number, z: number): string
 	return x .. "," .. z
 end
@@ -48,7 +54,7 @@ return function(test: (string, () -> ()) -> ())
 	end)
 
 	test("TileMerge: a full rectangle is one rect", function()
-		local tiles = Grid.rectTiles(0, 0, 2, 2)
+		local tiles = rectTiles(0, 0, 2, 2)
 		local rects = TileMerge.rects(tiles)
 		assert(#rects == 1, "3x3 -> 1 rect, got " .. #rects)
 		local r = rects[1]
@@ -59,14 +65,14 @@ return function(test: (string, () -> ()) -> ())
 	test("TileMerge: single tile and negative coordinates", function()
 		local rects = TileMerge.rects({ { x = -3, z = -5 } })
 		assert(#rects == 1 and rects[1].minX == -3 and rects[1].maxZ == -5, "single")
-		local tiles = Grid.rectTiles(-4, -4, -1, -2)
+		local tiles = rectTiles(-4, -4, -1, -2)
 		assert(#TileMerge.rects(tiles) == 1, "negative 4x3 -> 1 rect")
 	end)
 
 	test("TileMerge: L-shape is two rects", function()
 		-- 3x3 with the top-right 2x2 already floored
-		local tiles = Grid.rectTiles(0, 0, 2, 2)
-		for _, t in Grid.rectTiles(1, 1, 2, 2) do
+		local tiles = rectTiles(0, 0, 2, 2)
+		for _, t in rectTiles(1, 1, 2, 2) do
 			tiles = without(tiles, t.x, t.z)
 		end
 		local rects = TileMerge.rects(tiles)
@@ -75,7 +81,7 @@ return function(test: (string, () -> ()) -> ())
 	end)
 
 	test("TileMerge: ring around an existing tile is four rects", function()
-		local tiles = without(Grid.rectTiles(0, 0, 2, 2), 1, 1)
+		local tiles = without(rectTiles(0, 0, 2, 2), 1, 1)
 		local rects = TileMerge.rects(tiles)
 		assert(#rects == 4, "ring -> 4 rects, got " .. #rects)
 		assertExactCover(tiles, rects, "ring")
@@ -97,8 +103,8 @@ return function(test: (string, () -> ()) -> ())
 
 	test("TileMerge: irregular shapes are covered exactly", function()
 		local shapes: { { Tile } } = {
-			without(without(Grid.rectTiles(0, 0, 4, 4), 2, 2), 0, 4),
-			without(without(Grid.rectTiles(-2, 0, 3, 1), 0, 0), 1, 1),
+			without(without(rectTiles(0, 0, 4, 4), 2, 2), 0, 4),
+			without(without(rectTiles(-2, 0, 3, 1), 0, 0), 1, 1),
 			{ { x = 0, z = 0 }, { x = 1, z = 1 }, { x = 0, z = 1 }, { x = 2, z = 1 }, { x = 2, z = 0 } },
 		}
 		for i, tiles in shapes do
@@ -113,25 +119,43 @@ return function(test: (string, () -> ()) -> ())
 
 	-- Erase helpers -----------------------------------------------------------------
 
+	test("rectTiles (tilesOf + rectBounds) covers the whole rectangle once", function()
+		local tiles = rectTiles(2, 3, 0, 0)
+		assert(#tiles == 12, "3 x 4 = 12 tiles, got " .. #tiles)
+		local seen = {}
+		for _, t in tiles do
+			local k = t.x .. "," .. t.z
+			assert(not seen[k], "duplicate " .. k)
+			assert(t.x >= 0 and t.x <= 2 and t.z >= 0 and t.z <= 3, "out of range " .. k)
+			seen[k] = true
+		end
+	end)
+
+	test("rectTiles (tilesOf + rectBounds) single tile and negative tiles", function()
+		local one = rectTiles(-1, -1, -1, -1)
+		assert(#one == 1 and one[1].x == -1 and one[1].z == -1, "single tile")
+		assert(#rectTiles(-2, -2, -1, -1) == 4, "negative 2x2")
+	end)
+
 	local r3: TileMerge.Rect = { minX = 0, minZ = 0, maxX = 2, maxZ = 2 }
 
-	test("TileMerge.without: middle of a 3x3 leaves a 4-rect ring", function()
-		local rest = TileMerge.without(r3, 1, 1)
+	test("TileMerge.minus one tile: middle of a 3x3 leaves a 4-rect ring", function()
+		local rest = TileMerge.minus(r3, { { x = 1, z = 1 } })
 		assert(#rest == 4, "ring -> 4, got " .. #rest)
-		assertExactCover(without(Grid.rectTiles(0, 0, 2, 2), 1, 1), rest, "ring")
+		assertExactCover(without(rectTiles(0, 0, 2, 2), 1, 1), rest, "ring")
 	end)
 
-	test("TileMerge.without: corner of a 3x3 leaves 2 rects", function()
-		local rest = TileMerge.without(r3, 2, 2)
+	test("TileMerge.minus one tile: corner of a 3x3 leaves 2 rects", function()
+		local rest = TileMerge.minus(r3, { { x = 2, z = 2 } })
 		assert(#rest == 2, "corner -> 2, got " .. #rest)
-		assertExactCover(without(Grid.rectTiles(0, 0, 2, 2), 2, 2), rest, "corner")
+		assertExactCover(without(rectTiles(0, 0, 2, 2), 2, 2), rest, "corner")
 	end)
 
-	test("TileMerge.without: edge-middle of a 3x3 and the only tile", function()
-		local rest = TileMerge.without(r3, 1, 0)
-		assertExactCover(without(Grid.rectTiles(0, 0, 2, 2), 1, 0), rest, "edge middle")
+	test("TileMerge.minus one tile: edge-middle of a 3x3 and the only tile", function()
+		local rest = TileMerge.minus(r3, { { x = 1, z = 0 } })
+		assertExactCover(without(rectTiles(0, 0, 2, 2), 1, 0), rest, "edge middle")
 		assert(
-			#TileMerge.without({ minX = 5, minZ = -1, maxX = 5, maxZ = -1 }, 5, -1) == 0,
+			#TileMerge.minus({ minX = 5, minZ = -1, maxX = 5, maxZ = -1 }, { { x = 5, z = -1 } }) == 0,
 			"single tile -> nothing left"
 		)
 	end)
@@ -146,12 +170,12 @@ return function(test: (string, () -> ()) -> ())
 	test("TileMerge.minus removes several tiles at once", function()
 		local removed = { { x = 0, z = 0 }, { x = 1, z = 1 }, { x = 2, z = 2 } } -- diagonal of a 3x3
 		local rest = TileMerge.minus(r3, removed)
-		local want = Grid.rectTiles(0, 0, 2, 2)
+		local want = rectTiles(0, 0, 2, 2)
 		for _, t in removed do
 			want = without(want, t.x, t.z)
 		end
 		assertExactCover(want, rest, "diagonal removed")
-		assert(#TileMerge.minus(r3, Grid.rectTiles(0, 0, 2, 2)) == 0, "all removed -> nothing left")
+		assert(#TileMerge.minus(r3, rectTiles(0, 0, 2, 2)) == 0, "all removed -> nothing left")
 		assert(#TileMerge.minus(r3, {}) == 1, "nothing removed -> same rect")
 	end)
 

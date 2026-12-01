@@ -38,7 +38,7 @@ local function makeButton(name: string, text: string, order: number, parent: Ins
 	button.AutoButtonColor = true
 	button.BorderSizePixel = 1
 	button.Font = Enum.Font.SourceSans
-	button.TextSize = 16
+	button.TextSize = Config.PanelTextSize
 	button.Parent = parent
 	return button
 end
@@ -82,7 +82,7 @@ function Panel.new(widget: DockWidgetPluginGui, toolNames: { string }, onTool: (
 	status.TextWrapped = true
 	status.TextXAlignment = Enum.TextXAlignment.Left
 	status.Font = Enum.Font.SourceSans
-	status.TextSize = 14
+	status.TextSize = Config.PanelStatusTextSize
 	status.Text = ""
 	status.Parent = root
 

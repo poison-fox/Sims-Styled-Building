@@ -2,7 +2,9 @@
 -- Floor tool (Studio-only): hover shows one tile, click-drag shows the rectangle,
 -- release places the floor (new tiles merged into as few parts as practical).
 
+local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
+local TileMerge = require(script.Parent.Parent.Core.TileMerge)
 local Preview = require(script.Parent.Parent.Studio.Preview)
 local Pointer = require(script.Parent.Parent.Studio.Pointer)
 local Builder = require(script.Parent.Parent.Studio.Builder)
@@ -25,7 +27,7 @@ function FloorTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): FloorT
 		{
 			mouse = mouse,
 			store = store,
-			preview = Preview.new("SimsBuildFloorPreview"),
+			preview = Preview.new(Config.PreviewNames.Floor),
 			dragStart = nil,
 			dragEnd = nil,
 		} :: Fields,
@@ -68,7 +70,8 @@ function FloorTool.onUp(self: FloorTool)
 	local a, b = self.dragStart, self.dragEnd
 	self.dragStart, self.dragEnd = nil, nil
 	if a and b then
-		self.store:placeFloors(Grid.rectTiles(a.x, a.z, b.x, b.z))
+		local minX, minZ, maxX, maxZ = Grid.rectBounds(a.x, a.z, b.x, b.z)
+		self.store:placeFloors(TileMerge.tilesOf({ minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ }))
 	end
 	self:onMove()
 end

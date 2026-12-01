@@ -10,6 +10,23 @@ local Walls = require(script.Parent.Parent.Core.Walls)
 
 local Builder = {}
 
+-- Attribute names on our parts (one place; Walls.decodeRun in Core reads the wall ones and must match).
+local ATTR = {
+	Kind = "Kind",
+	MinX = "MinX",
+	MinZ = "MinZ",
+	MaxX = "MaxX",
+	MaxZ = "MaxZ",
+	Axis = "Axis",
+	Line = "Line",
+	From = "From",
+	To = "To",
+	Offset = "Offset",
+}
+
+-- Values of the Kind attribute.
+local KIND_FLOOR, KIND_WALL = "Floor", "Wall"
+
 -- Workspace/Build. Returns nil if it doesn't exist and create is false.
 function Builder.getBuildFolder(create: boolean): Folder?
 	local existing = workspace:FindFirstChild(Config.BuildFolderName)
@@ -45,11 +62,11 @@ function Builder.makeFloorPart(rect: TileMerge.Rect): Part
 	part.Material = (Enum.Material :: any)[Config.FloorMaterial]
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
-	part:SetAttribute("Kind", "Floor")
-	part:SetAttribute("MinX", rect.minX)
-	part:SetAttribute("MinZ", rect.minZ)
-	part:SetAttribute("MaxX", rect.maxX)
-	part:SetAttribute("MaxZ", rect.maxZ)
+	part:SetAttribute(ATTR.Kind, KIND_FLOOR)
+	part:SetAttribute(ATTR.MinX, rect.minX)
+	part:SetAttribute(ATTR.MinZ, rect.minZ)
+	part:SetAttribute(ATTR.MaxX, rect.maxX)
+	part:SetAttribute(ATTR.MaxZ, rect.maxZ)
 	return part
 end
 
@@ -76,12 +93,12 @@ function Builder.makeWallPart(run: Walls.Run): Part
 	part.Material = (Enum.Material :: any)[Config.WallMaterial]
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
-	part:SetAttribute("Kind", "Wall")
-	part:SetAttribute("Axis", run.axis)
-	part:SetAttribute("Line", run.line)
-	part:SetAttribute("From", run.from)
-	part:SetAttribute("To", run.to)
-	part:SetAttribute("Offset", run.offset)
+	part:SetAttribute(ATTR.Kind, KIND_WALL)
+	part:SetAttribute(ATTR.Axis, run.axis)
+	part:SetAttribute(ATTR.Line, run.line)
+	part:SetAttribute(ATTR.From, run.from)
+	part:SetAttribute(ATTR.To, run.to)
+	part:SetAttribute(ATTR.Offset, run.offset)
 	return part
 end
 
@@ -94,11 +111,11 @@ end
 
 -- Tile rectangle stored on a floor part, or nil if it isn't one of our floors.
 function Builder.readFloorRect(inst: Instance): TileMerge.Rect?
-	if inst:GetAttribute("Kind") ~= "Floor" then
+	if inst:GetAttribute(ATTR.Kind) ~= KIND_FLOOR then
 		return nil
 	end
-	local minX, minZ = inst:GetAttribute("MinX"), inst:GetAttribute("MinZ")
-	local maxX, maxZ = inst:GetAttribute("MaxX"), inst:GetAttribute("MaxZ")
+	local minX, minZ = inst:GetAttribute(ATTR.MinX), inst:GetAttribute(ATTR.MinZ)
+	local maxX, maxZ = inst:GetAttribute(ATTR.MaxX), inst:GetAttribute(ATTR.MaxZ)
 	if type(minX) ~= "number" or type(minZ) ~= "number" or type(maxX) ~= "number" or type(maxZ) ~= "number" then
 		return nil
 	end

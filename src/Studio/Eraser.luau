@@ -11,6 +11,10 @@ local Grid = require(script.Parent.Parent.Core.Grid)
 local TileMerge = require(script.Parent.Parent.Core.TileMerge)
 local Walls = require(script.Parent.Parent.Core.Walls)
 
+-- How far (studs) a ray hit is pushed back into the part it hit, so a hit on a face between two tiles picks the
+-- part's own tile.
+local HIT_NUDGE = 0.01
+
 local Eraser = {}
 Eraser.__index = Eraser
 
@@ -57,8 +61,7 @@ function Eraser.raycastTarget(self: Eraser, origin: Vector3, direction: Vector3)
 	if not hit then
 		return nil
 	end
-	-- Nudge the hit point slightly into the part so a hit on a face between tiles picks the part's own tile.
-	local p = hit.Position - hit.Normal * 0.01
+	local p = hit.Position - hit.Normal * HIT_NUDGE
 	return self:eraseTarget(hit.Instance, p.X, p.Z)
 end
 
