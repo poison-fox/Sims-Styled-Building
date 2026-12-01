@@ -162,4 +162,15 @@ return function(test: (string, () -> ()) -> ())
 		assert(edge and edge.minX == 2 and edge.maxX == 2 and edge.minZ == 2 and edge.maxZ == 2, "shares one tile")
 		assert(TileMerge.intersect(r3, { minX = 3, minZ = 0, maxX = 4, maxZ = 2 }) == nil, "apart")
 	end)
+
+	test("tilesInRect: tiles of the overlap, or none", function()
+		local r = { minX = 0, minZ = 0, maxX = 3, maxZ = 3 }
+		local tiles = TileMerge.tilesInRect(r, { minX = 2, minZ = -5, maxX = 9, maxZ = 0 })
+		assert(#tiles == 2, "2 tiles overlap")
+		for _, t in tiles do
+			assert(t.x >= 2 and t.x <= 3 and t.z == 0, "inside both")
+		end
+		assert(#TileMerge.tilesInRect(r, { minX = 4, minZ = 0, maxX = 5, maxZ = 3 }) == 0, "apart")
+		assert(#TileMerge.tilesInRect(r, r) == 16, "same rect = all tiles")
+	end)
 end

@@ -255,4 +255,54 @@ function Walls.box(
 	return grid.originX + run.line * s + shift, cy, grid.originZ + mid, thickness, height, length
 end
 
+-- Positions (along the run) of the run's edges that are in the given edge list, in run order.
+function Walls.positionsOnEdges(run: Run, edges: { Edge }): { number }
+	local wanted: { [string]: boolean } = {}
+	for _, e in edges do
+		wanted[edgeKey(e)] = true
+	end
+	local out: { number } = {}
+	for _, e in Walls.edgesOf(run) do
+		if wanted[edgeKey(e)] then
+			table.insert(out, Walls.posOf(e))
+		end
+	end
+	return out
+end
+
+-- Positions (along the run) of the run's edges strictly inside the tile rectangle (see insideRect), in run order.
+function Walls.positionsInsideRect(run: Run, minX: number, minZ: number, maxX: number, maxZ: number): { number }
+	local out: { number } = {}
+	for _, e in Walls.edgesOf(run) do
+		if Walls.insideRect(e, minX, minZ, maxX, maxZ) then
+			table.insert(out, Walls.posOf(e))
+		end
+	end
+	return out
+end
+
+-- Edge run stored in a wall part's attributes, read through get(name), or nil if it isn't one of our walls.
+-- Current walls store Offset (0 centered, +1 / -1 shift direction).
+function Walls.decodeRun(get: (string) -> any): Run?
+	if get("Kind") ~= "Wall" then
+		return nil
+	end
+	local axis = get("Axis")
+	local line, from, to = get("Line"), get("From"), get("To")
+	if (axis ~= "X" and axis ~= "Z") or type(line) ~= "number" or type(from) ~= "number" or type(to) ~= "number" then
+		return nil
+	end
+	local offset = get("Offset")
+	if offset == nil then
+		-- Step 5 walls stored Side (floor side) and were always outer-edge aligned: offset = -Side.
+		-- Step 4 walls have neither attribute: centered.
+		local side = get("Side")
+		offset = if type(side) == "number" then -side else 0
+	end
+	if offset ~= 1 and offset ~= -1 then
+		offset = 0
+	end
+	return { axis = axis :: Axis, line = line, from = from, to = to, offset = offset :: number }
+end
+
 return Walls

@@ -317,4 +317,62 @@ return function(test: (string, () -> ()) -> ())
 			end
 		end
 	end)
+
+	test("positionsOnEdges: run positions on the given edges, in run order", function()
+		local run: Walls.Run = { axis = "Z", line = 3, from = -2, to = 2, offset = 0 }
+		local edges: { Walls.Edge } = {
+			{ axis = "Z", x = 3, z = 1 },
+			{ axis = "Z", x = 3, z = -2 },
+			{ axis = "Z", x = 4, z = 0 }, -- other line
+			{ axis = "X", x = 3, z = 0 }, -- other axis
+			{ axis = "Z", x = 3, z = 9 }, -- past the run
+		}
+		local p = Walls.positionsOnEdges(run, edges)
+		assert(#p == 2 and p[1] == -2 and p[2] == 1, "only -2 and 1, in run order")
+		assert(#Walls.positionsOnEdges(run, {}) == 0, "no edges")
+	end)
+
+	test("positionsInsideRect: only segments strictly inside (border kept)", function()
+		-- 3x3 tiles 0..2: line x = 1 runs between tiles, line x = 0 is the border.
+		local inner: Walls.Run = { axis = "Z", line = 1, from = -1, to = 3, offset = 0 }
+		local p = Walls.positionsInsideRect(inner, 0, 0, 2, 2)
+		assert(#p == 3 and p[1] == 0 and p[3] == 2, "inner line: 0..2")
+		local border: Walls.Run = { axis = "Z", line = 0, from = 0, to = 2, offset = 1 }
+		assert(#Walls.positionsInsideRect(border, 0, 0, 2, 2) == 0, "border line kept")
+	end)
+
+	test("decodeRun: current, step 5 (Side) and step 4 (none) formats", function()
+		local function getter(attrs: { [string]: any }): (string) -> any
+			return function(name: string): any
+				return attrs[name]
+			end
+		end
+		local base = { Kind = "Wall", Axis = "X", Line = 2, From = 1, To = 4 }
+		local function with(extra: { [string]: any }): { [string]: any }
+			local t: { [string]: any } = table.clone(base)
+			for k, v in extra do
+				t[k] = v
+			end
+			return t
+		end
+
+		local cur = Walls.decodeRun(getter(with({ Offset = -1 })))
+		assert(cur and cur.axis == "X" and cur.line == 2 and cur.from == 1 and cur.to == 4, "fields read")
+		assert(cur.offset == -1, "current: Offset kept")
+		local side = Walls.decodeRun(getter(with({ Side = 1 })))
+		assert(side and side.offset == -1, "step 5: offset = -Side")
+		local sideNeg = Walls.decodeRun(getter(with({ Side = -1 })))
+		assert(sideNeg and sideNeg.offset == 1, "step 5: Side -1 -> offset 1")
+		local old = Walls.decodeRun(getter(base))
+		assert(old and old.offset == 0, "step 4: centered")
+		local both = Walls.decodeRun(getter(with({ Offset = 1, Side = 1 })))
+		assert(both and both.offset == 1, "Offset wins over Side")
+		local odd = Walls.decodeRun(getter(with({ Offset = 5 })))
+		assert(odd and odd.offset == 0, "unknown offset -> centered")
+
+		assert(Walls.decodeRun(getter(with({ Kind = "Floor" }))) == nil, "not a wall")
+		assert(Walls.decodeRun(getter(with({ Axis = "Y" }))) == nil, "bad axis")
+		assert(Walls.decodeRun(getter(with({ Line = "2" }))) == nil, "non-number line")
+		assert(Walls.decodeRun(getter({})) == nil, "no attributes")
+	end)
 end

@@ -87,25 +87,9 @@ end
 
 -- Edge run stored on a wall part, or nil if it isn't one of our walls.
 function Builder.readWallRun(inst: Instance): Walls.Run?
-	if inst:GetAttribute("Kind") ~= "Wall" then
-		return nil
-	end
-	local axis = inst:GetAttribute("Axis")
-	local line, from, to = inst:GetAttribute("Line"), inst:GetAttribute("From"), inst:GetAttribute("To")
-	if (axis ~= "X" and axis ~= "Z") or type(line) ~= "number" or type(from) ~= "number" or type(to) ~= "number" then
-		return nil
-	end
-	local offset = inst:GetAttribute("Offset")
-	if offset == nil then
-		-- Step 5 walls stored Side (floor side) and were always outer-edge aligned: offset = -Side.
-		-- Step 4 walls have neither attribute: centered.
-		local side = inst:GetAttribute("Side")
-		offset = if type(side) == "number" then -side else 0
-	end
-	if offset ~= 1 and offset ~= -1 then
-		offset = 0
-	end
-	return { axis = axis :: Walls.Axis, line = line, from = from, to = to, offset = offset :: number }
+	return Walls.decodeRun(function(name: string): any
+		return inst:GetAttribute(name)
+	end)
 end
 
 -- Tile rectangle stored on a floor part, or nil if it isn't one of our floors.

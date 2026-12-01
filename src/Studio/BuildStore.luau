@@ -7,6 +7,7 @@ local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
 local Builder = require(script.Parent.Builder)
 local Config = require(script.Parent.Parent.Config)
+local ErasePlan = require(script.Parent.Parent.Core.ErasePlan)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local FloorData = require(script.Parent.Parent.Core.FloorData)
 local TileMerge = require(script.Parent.Parent.Core.TileMerge)
@@ -234,18 +235,11 @@ function BuildStore.edgeTargets(self: BuildStore, edges: { Walls.Edge }): { Eras
 	if not folder then
 		return targets
 	end
-	local wanted: { [string]: boolean } = {}
-	for _, e in edges do
-		wanted[WallData.key(e)] = true
-	end
 	for _, child in folder:GetChildren() do
 		local run = if child:IsA("BasePart") then Builder.readWallRun(child) else nil
 		if run then
-			for _, e in Walls.edgesOf(run) do
-				if wanted[WallData.key(e)] then
-					local pos = Walls.posOf(e)
-					table.insert(targets, Builder.wallTarget(child :: BasePart, run, pos))
-				end
+			for _, pos in Walls.positionsOnEdges(run, edges) do
+				table.insert(targets, Builder.wallTarget(child :: BasePart, run, pos))
 			end
 		end
 	end
@@ -273,18 +267,12 @@ function BuildStore.rectTargets(
 			local rect = Builder.readFloorRect(child)
 			local run = if rect then nil else Builder.readWallRun(child)
 			if rect then
-				local overlap = TileMerge.intersect(rect, area)
-				if overlap then
-					for _, t in TileMerge.tilesOf(overlap) do
-						table.insert(targets, Builder.floorTarget(child, rect, t.x, t.z))
-					end
+				for _, t in TileMerge.tilesInRect(rect, area) do
+					table.insert(targets, Builder.floorTarget(child, rect, t.x, t.z))
 				end
 			elseif run then
-				for _, e in Walls.edgesOf(run) do
-					if Walls.insideRect(e, minX, minZ, maxX, maxZ) then
-						local pos = Walls.posOf(e)
-						table.insert(targets, Builder.wallTarget(child, run, pos))
-					end
+				for _, pos in Walls.positionsInsideRect(run, minX, minZ, maxX, maxZ) do
+					table.insert(targets, Builder.wallTarget(child, run, pos))
 				end
 			end
 		end
@@ -298,43 +286,17 @@ function BuildStore.eraseMany(self: BuildStore, targets: { EraseTarget })
 	if #targets == 0 then
 		return
 	end
-	-- Group pieces by part.
-	local parts: { BasePart } = {}
-	local byPart: { [BasePart]: { EraseTarget } } = {}
-	for _, t in targets do
-		if not byPart[t.part] then
-			byPart[t.part] = {}
-			table.insert(parts, t.part)
-		end
-		table.insert(byPart[t.part], t)
-	end
-
+	-- What is left of each affected part (pure, in Core/ErasePlan).
+	local plans = ErasePlan.plan(targets, TileMerge.minus, Walls.minus)
 	self:record("Erase", function(folder)
-		for _, part in parts do
-			if part.Parent == folder then
-				local pieces = byPart[part]
-				local first = pieces[1]
-				part.Parent = nil
-				if first.kind == "Floor" then
-					local tiles = {}
-					for _, t in pieces do
-						if t.kind == "Floor" then
-							table.insert(tiles, { x = t.tx, z = t.tz })
-						end
-					end
-					for _, rect in TileMerge.minus(first.rect, tiles) do
-						Builder.makeFloorPart(rect).Parent = folder
-					end
-				else
-					local positions = {}
-					for _, t in pieces do
-						if t.kind == "Wall" then
-							table.insert(positions, t.pos)
-						end
-					end
-					for _, run in Walls.minus(first.run, positions) do
-						Builder.makeWallPart(run).Parent = folder
-					end
+		for _, plan in plans do
+			if plan.part.Parent == folder then
+				plan.part.Parent = nil
+				for _, rect in plan.floors do
+					Builder.makeFloorPart(rect).Parent = folder
+				end
+				for _, run in plan.walls do
+					Builder.makeWallPart(run).Parent = folder
 				end
 			end
 		end
