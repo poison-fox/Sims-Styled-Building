@@ -298,4 +298,23 @@ return function(test: (string, () -> ()) -> ())
 		local one = Walls.lineEdges("X", 0, 5, 5)
 		assert(#one == 1 and one[1].x == 5 and one[1].z == 0, "single segment")
 	end)
+
+	test("posOf is the position along the edge's own axis", function()
+		assert(Walls.posOf({ axis = "X", x = 3, z = -7 }) == 3, "X edge -> x")
+		assert(Walls.posOf({ axis = "Z", x = 3, z = -7 }) == -7, "Z edge -> z")
+		-- BuildStore relies on this: for every edge of a run, posOf(e) is its position in the run.
+		for _, run in
+			{
+				{ axis = "X", line = 5, from = 4, to = 6, offset = 1 },
+				{ axis = "Z", line = 2, from = -1, to = 1, offset = 0 },
+			}
+		do
+			local edges = Walls.edgesOf(run :: Walls.Run)
+			assert(#edges == 3, run.axis .. ": 3 edges")
+			for i, e in edges do
+				assert(e.axis == run.axis, run.axis .. ": edge keeps the run axis")
+				assert(Walls.posOf(e) == run.from + i - 1, run.axis .. ": posOf matches run position")
+			end
+		end
+	end)
 end

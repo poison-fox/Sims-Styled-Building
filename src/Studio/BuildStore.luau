@@ -243,7 +243,7 @@ function BuildStore.edgeTargets(self: BuildStore, edges: { Walls.Edge }): { Eras
 		if run then
 			for _, e in Walls.edgesOf(run) do
 				if wanted[WallData.key(e)] then
-					local pos = if run.axis == "X" then e.x else e.z
+					local pos = Walls.posOf(e)
 					table.insert(targets, Builder.wallTarget(child :: BasePart, run, pos))
 				end
 			end
@@ -282,7 +282,7 @@ function BuildStore.rectTargets(
 			elseif run then
 				for _, e in Walls.edgesOf(run) do
 					if Walls.insideRect(e, minX, minZ, maxX, maxZ) then
-						local pos = if run.axis == "X" then e.x else e.z
+						local pos = Walls.posOf(e)
 						table.insert(targets, Builder.wallTarget(child, run, pos))
 					end
 				end

@@ -104,7 +104,8 @@ local function lineOf(e: Edge): number
 	return if e.axis == "X" then e.z else e.x
 end
 
-local function posOf(e: Edge): number
+-- Position of an edge along its own axis (x for an X edge, z for a Z edge).
+function Walls.posOf(e: Edge): number
 	return if e.axis == "X" then e.x else e.z
 end
 
@@ -127,13 +128,13 @@ function Walls.runs(edges: { Edge }, offsetOf: ((Edge) -> number)?): { Run }
 		if lineOf(a) ~= lineOf(b) then
 			return lineOf(a) < lineOf(b)
 		end
-		return posOf(a) < posOf(b)
+		return Walls.posOf(a) < Walls.posOf(b)
 	end)
 
 	local runs: { Run } = {}
 	local current: Run? = nil
 	for _, e in unique do
-		local line, pos = lineOf(e), posOf(e)
+		local line, pos = lineOf(e), Walls.posOf(e)
 		local offset = if offsetOf then offsetOf(e) else 0
 		if
 			current
