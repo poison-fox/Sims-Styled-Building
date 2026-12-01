@@ -7,7 +7,6 @@
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
-local Walls = require(script.Parent.Parent.Core.Walls)
 local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
 
@@ -43,7 +42,10 @@ function EraseBrushTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): E
 end
 
 local function pieceKey(t: BuildStore.EraseTarget): string
-	return if t.rect then string.format("F:%d,%d", t.tx, t.tz) else string.format("W:%d", t.pos)
+	if t.kind == "Floor" then
+		return string.format("F:%d,%d", t.tx, t.tz)
+	end
+	return string.format("W:%d", t.pos)
 end
 
 -- The erasable piece hit by a ray: raycast against Workspace/Build only.
@@ -93,12 +95,8 @@ end
 -- Show a red box over each piece, hiding spare previews.
 function EraseBrushTool.show(self: EraseBrushTool, pieces: { BuildStore.EraseTarget })
 	local boxes = {}
-	for _, t in pieces do
-		if t.rect then
-			table.insert(boxes, Preview.box(Builder.floorBox({ minX = t.tx, minZ = t.tz, maxX = t.tx, maxZ = t.tz })))
-		elseif t.run then
-			table.insert(boxes, Preview.box(Builder.wallBox(Walls.segment(t.run, t.pos))))
-		end
+	for i, t in pieces do
+		boxes[i] = Preview.box(Builder.targetBox(t))
 	end
 	self.previews:show(boxes)
 end

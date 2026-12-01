@@ -121,4 +121,27 @@ function Builder.readFloorRect(inst: Instance): TileMerge.Rect?
 	return { minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ }
 end
 
+-- One erasable piece of one of our parts: a single floor tile or a single wall segment.
+export type FloorTarget = { kind: "Floor", part: BasePart, rect: TileMerge.Rect, tx: number, tz: number }
+export type WallTarget = { kind: "Wall", part: BasePart, run: Walls.Run, pos: number }
+export type EraseTarget = FloorTarget | WallTarget
+
+-- Floor tile (tx, tz) of the floor part covering rect.
+function Builder.floorTarget(part: BasePart, rect: TileMerge.Rect, tx: number, tz: number): FloorTarget
+	return { kind = "Floor", part = part, rect = rect, tx = tx, tz = tz }
+end
+
+-- Wall segment pos of the wall part holding run.
+function Builder.wallTarget(part: BasePart, run: Walls.Run, pos: number): WallTarget
+	return { kind = "Wall", part = part, run = run, pos = pos }
+end
+
+-- Preview box for one erasable piece: the single floor tile or the single wall segment.
+function Builder.targetBox(t: EraseTarget): (number, number, number, number, number, number)
+	if t.kind == "Floor" then
+		return Builder.floorBox({ minX = t.tx, minZ = t.tz, maxX = t.tx, maxZ = t.tz })
+	end
+	return Builder.wallBox(Walls.segment(t.run, t.pos))
+end
+
 return Builder

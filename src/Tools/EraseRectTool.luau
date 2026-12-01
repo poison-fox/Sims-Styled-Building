@@ -48,10 +48,10 @@ function EraseRectTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): Er
 end
 
 -- The wall segment under the mouse (raycast against Workspace/Build), or nil if it isn't a wall.
-function EraseRectTool.wallUnderMouse(self: EraseRectTool): BuildStore.EraseTarget?
+function EraseRectTool.wallUnderMouse(self: EraseRectTool): Builder.WallTarget?
 	local ray = self.mouse.UnitRay
 	local t = self.store:raycastTarget(ray.Origin, ray.Direction)
-	if t and t.run then
+	if t and t.kind == "Wall" then
 		return t
 	end
 	return nil
@@ -61,8 +61,8 @@ end
 function EraseRectTool.showWalls(self: EraseRectTool, targets: { BuildStore.EraseTarget })
 	local boxes = {}
 	for _, t in targets do
-		if t.run then
-			table.insert(boxes, Preview.box(Builder.wallBox(Walls.segment(t.run, t.pos))))
+		if t.kind == "Wall" then
+			table.insert(boxes, Preview.box(Builder.targetBox(t)))
 		end
 	end
 	self.wallPreviews:show(boxes)
@@ -121,7 +121,7 @@ end
 
 function EraseRectTool.onDown(self: EraseRectTool)
 	local wall = self:wallUnderMouse()
-	if wall and wall.run then
+	if wall then
 		self.wallDrag = { axis = wall.run.axis, line = wall.run.line, from = wall.pos, to = wall.pos }
 		self:onMove()
 		return

@@ -184,15 +184,8 @@ function BuildStore.placeWalls(self: BuildStore, edges: { Walls.Edge }): ({ Wall
 	return toPlace, skipped
 end
 
--- One erasable piece: a single floor tile (rect + tile) or a single wall edge (run + pos) of a part.
-export type EraseTarget = {
-	part: BasePart,
-	rect: TileMerge.Rect?,
-	tx: number,
-	tz: number,
-	run: Walls.Run?,
-	pos: number,
-}
+-- One erasable piece: a single floor tile or a single wall segment of a part (see Builder).
+export type EraseTarget = Builder.EraseTarget
 
 -- The piece of one of our parts under world point (x, z), or nil if inst isn't one of our parts.
 function BuildStore.eraseTarget(self: BuildStore, inst: Instance, x: number, z: number): EraseTarget?
@@ -204,12 +197,12 @@ function BuildStore.eraseTarget(self: BuildStore, inst: Instance, x: number, z: 
 	if rect then
 		local tx, tz = Grid.worldToTile(Config.Grid, x, z)
 		tx, tz = TileMerge.clampToRect(rect, tx, tz)
-		return { part = inst, rect = rect, tx = tx, tz = tz, run = nil, pos = 0 }
+		return Builder.floorTarget(inst, rect, tx, tz)
 	end
 	local run = Builder.readWallRun(inst)
 	if run then
 		local pos = Walls.posAt(Config.Grid, run, x, z)
-		return { part = inst, rect = nil, tx = 0, tz = 0, run = run, pos = pos }
+		return Builder.wallTarget(inst, run, pos)
 	end
 	return nil
 end
@@ -251,10 +244,7 @@ function BuildStore.edgeTargets(self: BuildStore, edges: { Walls.Edge }): { Eras
 			for _, e in Walls.edgesOf(run) do
 				if wanted[WallData.key(e)] then
 					local pos = if run.axis == "X" then e.x else e.z
-					table.insert(
-						targets,
-						{ part = child :: BasePart, rect = nil, tx = 0, tz = 0, run = run, pos = pos }
-					)
+					table.insert(targets, Builder.wallTarget(child :: BasePart, run, pos))
 				end
 			end
 		end
@@ -286,14 +276,14 @@ function BuildStore.rectTargets(
 				local overlap = TileMerge.intersect(rect, area)
 				if overlap then
 					for _, t in TileMerge.tilesOf(overlap) do
-						table.insert(targets, { part = child, rect = rect, tx = t.x, tz = t.z, run = nil, pos = 0 })
+						table.insert(targets, Builder.floorTarget(child, rect, t.x, t.z))
 					end
 				end
 			elseif run then
 				for _, e in Walls.edgesOf(run) do
 					if Walls.insideRect(e, minX, minZ, maxX, maxZ) then
 						local pos = if run.axis == "X" then e.x else e.z
-						table.insert(targets, { part = child, rect = nil, tx = 0, tz = 0, run = run, pos = pos })
+						table.insert(targets, Builder.wallTarget(child, run, pos))
 					end
 				end
 			end
@@ -325,18 +315,22 @@ function BuildStore.eraseMany(self: BuildStore, targets: { EraseTarget })
 				local pieces = byPart[part]
 				local first = pieces[1]
 				part.Parent = nil
-				if first.rect then
+				if first.kind == "Floor" then
 					local tiles = {}
 					for _, t in pieces do
-						table.insert(tiles, { x = t.tx, z = t.tz })
+						if t.kind == "Floor" then
+							table.insert(tiles, { x = t.tx, z = t.tz })
+						end
 					end
 					for _, rect in TileMerge.minus(first.rect, tiles) do
 						Builder.makeFloorPart(rect).Parent = folder
 					end
-				elseif first.run then
+				else
 					local positions = {}
 					for _, t in pieces do
-						table.insert(positions, t.pos)
+						if t.kind == "Wall" then
+							table.insert(positions, t.pos)
+						end
 					end
 					for _, run in Walls.minus(first.run, positions) do
 						Builder.makeWallPart(run).Parent = folder
