@@ -92,6 +92,16 @@ function Walls.offsetFor(mode: AlignMode, hasFloor: (number, number) -> boolean)
 	end
 end
 
+-- An align mode from a config string; unknown values (typos, nil) fall back to "Centered".
+function Walls.parseAlignMode(s: string?): AlignMode
+	for _, m in Walls.AlignModes do
+		if m == s then
+			return m
+		end
+	end
+	return "Centered"
+end
+
 -- The mode after `mode` in the panel toggle cycle.
 function Walls.nextAlignMode(mode: AlignMode): AlignMode
 	for i, m in Walls.AlignModes do

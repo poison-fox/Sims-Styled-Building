@@ -161,6 +161,16 @@ return function(test: (string, () -> ()) -> ())
 		end
 	end)
 
+	test("parseAlignMode: known modes pass through, anything else is Centered", function()
+		for _, m in Walls.AlignModes do
+			assert(Walls.parseAlignMode(m) == m, m)
+		end
+		assert(Walls.parseAlignMode("Edge") == "Centered", "typo")
+		assert(Walls.parseAlignMode("centered") == "Centered", "wrong case")
+		assert(Walls.parseAlignMode("") == "Centered", "empty")
+		assert(Walls.parseAlignMode(nil) == "Centered", "nil")
+	end)
+
 	test("nextAlignMode cycles Centered -> EdgeAligned -> InnerEdge -> Centered", function()
 		assert(Walls.nextAlignMode("Centered") == "EdgeAligned", "1")
 		assert(Walls.nextAlignMode("EdgeAligned") == "InnerEdge", "2")

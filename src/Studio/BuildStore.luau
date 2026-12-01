@@ -151,8 +151,10 @@ function BuildStore.placeFloors(self: BuildStore, tiles: { FloorData.Tile }): ({
 	return toPlace, skipped
 end
 
-function BuildStore.setAlignMode(self: BuildStore, mode: Walls.AlignMode)
-	self.alignMode = mode
+-- Switch to the next align mode (new walls only; existing walls keep theirs) and return it.
+function BuildStore.cycleAlignMode(self: BuildStore): Walls.AlignMode
+	self.alignMode = Walls.nextAlignMode(self.alignMode)
+	return self.alignMode
 end
 
 -- Group edges into wall runs using the current alignment mode and the current floors.

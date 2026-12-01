@@ -30,13 +30,7 @@ widget.Title = Config.WidgetTitle
 widget.Name = Config.WidgetId
 
 local mouse = plugin:GetMouse()
-local alignMode: Walls.AlignMode = "Centered"
-for _, m in Walls.AlignModes do
-	if m == Config.AlignmentMode then
-		alignMode = m
-	end
-end
-local store = BuildStore.new(alignMode)
+local store = BuildStore.new(Walls.parseAlignMode(Config.AlignmentMode))
 -- The one tool list, in panel order.
 local toolList: { Tool.Entry } = {
 	{ name = "Floor", tool = Tool.from(FloorTool.new(mouse, store), FloorTool) },
@@ -79,14 +73,12 @@ panel = Panel.new(widget, toolNames, function(name)
 	setTool(if currentTool == name then nil else name)
 end, function()
 	-- Affects new walls only; existing walls keep their alignment.
-	alignMode = Walls.nextAlignMode(alignMode)
-	store:setAlignMode(alignMode)
-	panel:setAlignMode(alignMode)
+	panel:setAlignMode(store:cycleAlignMode())
 	if currentTool then
 		tools[currentTool].onMove()
 	end
 end)
-panel:setAlignMode(alignMode)
+panel:setAlignMode(store.alignMode)
 
 -- Duplicate warnings go to the Output window and the panel status line.
 store.onWarning = function(message: string)
