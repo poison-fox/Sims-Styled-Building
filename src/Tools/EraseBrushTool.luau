@@ -17,7 +17,7 @@ EraseBrushTool.__index = EraseBrushTool
 type Fields = {
 	mouse: PluginMouse,
 	store: BuildStore.BuildStore,
-	previews: { Preview.Preview }, -- pool: one per shown piece
+	previews: Preview.PreviewPool, -- one per shown piece
 	brushing: boolean,
 	selected: { BuildStore.EraseTarget }, -- pieces picked during the current sweep, in order
 	selectedKeys: { [BasePart]: { [string]: boolean } },
@@ -31,7 +31,7 @@ function EraseBrushTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): E
 		{
 			mouse = mouse,
 			store = store,
-			previews = {},
+			previews = Preview.Pool.new("SimsBuildErasePreview", Config.ErasePreviewColor),
 			brushing = false,
 			selected = {},
 			selectedKeys = {},
@@ -92,27 +92,15 @@ end
 
 -- Show a red box over each piece, hiding spare previews.
 function EraseBrushTool.show(self: EraseBrushTool, pieces: { BuildStore.EraseTarget })
-	for i, t in pieces do
-		local p = self.previews[i]
-		if not p then
-			p = Preview.new("SimsBuildErasePreview", nil, Config.ErasePreviewColor)
-			self.previews[i] = p
-		end
-		local cx, cy, cz, sx, sy, sz
+	local boxes = {}
+	for _, t in pieces do
 		if t.rect then
-			cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = t.tx, minZ = t.tz, maxX = t.tx, maxZ = t.tz })
+			table.insert(boxes, Preview.box(Builder.floorBox({ minX = t.tx, minZ = t.tz, maxX = t.tx, maxZ = t.tz })))
 		elseif t.run then
-			cx, cy, cz, sx, sy, sz = Builder.wallBox(Walls.segment(t.run, t.pos))
-		end
-		if cx then
-			p:showBox(cx, cy, cz, sx, sy, sz)
-		else
-			p:hide()
+			table.insert(boxes, Preview.box(Builder.wallBox(Walls.segment(t.run, t.pos))))
 		end
 	end
-	for i = #pieces + 1, #self.previews do
-		self.previews[i]:hide()
-	end
+	self.previews:show(boxes)
 end
 
 function EraseBrushTool.onMove(self: EraseBrushTool)
@@ -163,9 +151,7 @@ function EraseBrushTool.deactivate(self: EraseBrushTool)
 end
 
 function EraseBrushTool.destroy(self: EraseBrushTool)
-	for _, p in self.previews do
-		p:destroy()
-	end
+	self.previews:destroy()
 end
 
 return EraseBrushTool

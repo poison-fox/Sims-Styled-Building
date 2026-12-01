@@ -25,7 +25,7 @@ type Fields = {
 	mouse: PluginMouse,
 	store: BuildStore.BuildStore,
 	area: Preview.Preview, -- the rectangle / hovered tile (floor height)
-	walls: { Preview.Preview }, -- pool: one per wall segment that will be erased
+	wallPreviews: Preview.PreviewPool, -- one per wall segment that will be erased
 	dragStart: Grid.Tile?, -- rectangle drag
 	dragEnd: Grid.Tile?,
 	wallDrag: WallDrag?, -- wall line drag
@@ -38,7 +38,7 @@ function EraseRectTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): Er
 			mouse = mouse,
 			store = store,
 			area = Preview.new("SimsBuildEraseArea", nil, Config.ErasePreviewColor),
-			walls = {},
+			wallPreviews = Preview.Pool.new("SimsBuildEraseWall", Config.ErasePreviewColor),
 			dragStart = nil,
 			dragEnd = nil,
 			wallDrag = nil,
@@ -59,22 +59,13 @@ end
 
 -- Show a red box over each wall segment, hiding spare previews.
 function EraseRectTool.showWalls(self: EraseRectTool, targets: { BuildStore.EraseTarget })
-	local n = 0
+	local boxes = {}
 	for _, t in targets do
 		if t.run then
-			n += 1
-			local p = self.walls[n]
-			if not p then
-				p = Preview.new("SimsBuildEraseWall", nil, Config.ErasePreviewColor)
-				self.walls[n] = p
-			end
-			local cx, cy, cz, sx, sy, sz = Builder.wallBox(Walls.segment(t.run, t.pos))
-			p:showBox(cx, cy, cz, sx, sy, sz)
+			table.insert(boxes, Preview.box(Builder.wallBox(Walls.segment(t.run, t.pos))))
 		end
 	end
-	for i = n + 1, #self.walls do
-		self.walls[i]:hide()
-	end
+	self.wallPreviews:show(boxes)
 end
 
 -- Wall segments a wall line drag would erase.
@@ -167,9 +158,7 @@ end
 
 function EraseRectTool.destroy(self: EraseRectTool)
 	self.area:destroy()
-	for _, p in self.walls do
-		p:destroy()
-	end
+	self.wallPreviews:destroy()
 end
 
 return EraseRectTool

@@ -20,7 +20,7 @@ type Fields = {
 	mouse: PluginMouse,
 	store: BuildStore.BuildStore,
 	marker: Preview.Preview,
-	walls: { Preview.Preview }, -- one preview per run; grows as needed
+	wallPreviews: Preview.PreviewPool, -- one preview per run
 	dragStart: Vertex?,
 	dragEnd: Vertex?,
 }
@@ -32,7 +32,7 @@ function WallTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): WallToo
 			mouse = mouse,
 			store = store,
 			marker = Preview.new("SimsBuildVertexPreview", Enum.PartType.Ball),
-			walls = {},
+			wallPreviews = Preview.Pool.new("SimsBuildWallPreview"),
 			dragStart = nil,
 			dragEnd = nil,
 		} :: Fields,
@@ -49,18 +49,11 @@ end
 
 -- Show one preview box per run, hiding any spare previews.
 function WallTool.showRuns(self: WallTool, runs: { Walls.Run })
+	local boxes = {}
 	for i, run in runs do
-		local p = self.walls[i]
-		if not p then
-			p = Preview.new("SimsBuildWallPreview")
-			self.walls[i] = p
-		end
-		local cx, cy, cz, sx, sy, sz = Builder.wallBox(run)
-		p:showBox(cx, cy, cz, sx, sy, sz)
+		boxes[i] = Preview.box(Builder.wallBox(run))
 	end
-	for i = #runs + 1, #self.walls do
-		self.walls[i]:hide()
-	end
+	self.wallPreviews:show(boxes)
 end
 
 function WallTool.onMove(self: WallTool)
@@ -119,9 +112,7 @@ end
 
 function WallTool.destroy(self: WallTool)
 	self.marker:destroy()
-	for _, p in self.walls do
-		p:destroy()
-	end
+	self.wallPreviews:destroy()
 end
 
 return WallTool
