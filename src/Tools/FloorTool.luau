@@ -2,10 +2,10 @@
 -- Floor tool (Studio-only): hover shows one tile, click-drag shows the rectangle,
 -- release places the floor (new tiles merged into as few parts as practical).
 
-local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
 local Pointer = require(script.Parent.Parent.Studio.Pointer)
+local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
 
 local FloorTool = {}
@@ -48,10 +48,9 @@ function FloorTool.onMove(self: FloorTool)
 	end
 	local a = self.dragStart or tile
 	local minX, minZ, maxX, maxZ = Grid.rectBounds(a.x, a.z, tile.x, tile.z)
-	local g = Config.Grid
-	local cx, cz, sx, sz = Grid.rectWorld(g, minX, minZ, maxX, maxZ)
-	local t = Config.FloorThickness
-	self.preview:showBox(cx, g.originY + t / 2, cz, sx, t, sz)
+	-- Same box as the placed part, so the preview matches it exactly.
+	local cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ })
+	self.preview:showBox(cx, cy, cz, sx, sy, sz)
 end
 
 function FloorTool.onDown(self: FloorTool)
