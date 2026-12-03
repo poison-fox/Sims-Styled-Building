@@ -24,5 +24,8 @@ Built as planned and tested. Text from `Core/Warnings` (prefix `Config.WarningPr
 ## After step 7: v0 wrap-up
 Done 2026-11-29: "v0 done" checklist passed, docs updated. v0 is complete.
 
-## Next version
-Not planned yet. Candidates are in `IDEAS.md` (choose output folder, optional wall re-alignment, erase style toggle). Out of v0 scope: corner fixing, doors/windows, rooms, paint, multiple stories, roofs, stairs.
+## Next version (v1)
+Further candidates are in `IDEAS.md` (choose output folder, optional wall re-alignment, erase style toggle). Still out of scope: corner fixing, doors/windows, rooms, paint, multiple stories, roofs, stairs.
+
+## Step 8: Erase filter (requested 2026-12-03)
+Changed: pressing on a wall starts a wall line erase only in **Walls only**; in All and Floors only every press starts a rectangle (All always erases floors and walls). In All the rectangle also erases walls on its edge (Walls only still keeps them). Tested in Studio. Panel button under Align cycles **Erase: All → Walls only → Floors only**, starting from `Config.EraseFilter`. The experimental brush honours it too (limitation: in Floors only a wall in front of a floor hides that floor). The filter isn't saved; it resets on plugin reload.

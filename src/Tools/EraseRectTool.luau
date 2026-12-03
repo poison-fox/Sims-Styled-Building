@@ -1,12 +1,15 @@
 --!strict
 -- Erase tool, rectangle style (Studio-only; the default, Config.EraseMode = "Rectangle").
--- What you press on decides the drag:
---   on a wall:   wall line erase. Drag along that wall; the segments from the pressed one to the one under
---                the mouse turn red (snapping like the Wall tool). Release erases only those wall segments;
---                floors are never touched.
---   elsewhere:   rectangle erase. Drag a rectangle of tiles; release erases the floor tiles inside it and the
---                wall segments strictly inside it (walls on its border are kept).
--- Hover: a red box on the wall segment under the mouse, or else a red tile on the grid.
+-- Rectangle erase: drag a rectangle of tiles; release erases the floor tiles and wall segments in it.
+-- Pressing on a wall starts the rectangle from the grid tile under the mouse. Hover: a red tile on the grid,
+-- plus a red box on each wall segment a click there would erase (the preview always matches the erase).
+-- The erase filter (panel; owned by the shared Eraser) limits what goes:
+--   All:         floors and walls, wherever you press; walls on the rectangle's border go too.
+--   Walls only:  pressing on a wall starts a wall line erase instead: drag along that wall; the segments from
+--                the pressed one to the one under the mouse turn red (snapping like the Wall tool) and only
+--                those go. Pressing elsewhere: a rectangle that erases only the walls strictly inside it.
+--                Hover: a red box on the wall segment under the mouse, or else a red tile.
+--   Floors only: a rectangle that erases only floor tiles.
 
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
@@ -14,7 +17,6 @@ local Preview = require(script.Parent.Parent.Studio.Preview)
 local Pointer = require(script.Parent.Parent.Studio.Pointer)
 local Walls = require(script.Parent.Parent.Core.Walls)
 local Builder = require(script.Parent.Parent.Studio.Builder)
-local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
 local Eraser = require(script.Parent.Parent.Studio.Eraser)
 
 type WallDrag = { axis: Walls.Axis, line: number, from: number, to: number }
@@ -33,11 +35,11 @@ type Fields = {
 }
 export type EraseRectTool = typeof(setmetatable({} :: Fields, EraseRectTool))
 
-function EraseRectTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): EraseRectTool
+function EraseRectTool.new(mouse: PluginMouse, eraser: Eraser.Eraser): EraseRectTool
 	return setmetatable(
 		{
 			mouse = mouse,
-			eraser = Eraser.new(store),
+			eraser = eraser,
 			area = Preview.new(Config.PreviewNames.EraseArea, nil, Config.ErasePreviewColor),
 			wallPreviews = Preview.Pool.new(Config.PreviewNames.EraseWall, Config.ErasePreviewColor),
 			dragStart = nil,
@@ -49,7 +51,11 @@ function EraseRectTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): Er
 end
 
 -- The wall segment under the mouse (raycast against Workspace/Build), or nil if it isn't a wall.
+-- Only in Walls only: in All and Floors only a press on a wall starts a rectangle like anywhere else.
 function EraseRectTool.wallUnderMouse(self: EraseRectTool): Builder.WallTarget?
+	if self.eraser.filter ~= "Walls" then
+		return nil
+	end
 	local ray = self.mouse.UnitRay
 	local t = self.eraser:raycastTarget(ray.Origin, ray.Direction)
 	if t and t.kind == "Wall" then
@@ -106,21 +112,22 @@ function EraseRectTool.onMove(self: EraseRectTool)
 		return
 	end
 
-	-- Hover: a wall segment if the mouse is on a wall, else a tile.
+	-- Hover: a wall segment if the mouse is on a wall (Walls only), else a tile plus the wall segments a click
+	-- there would erase (in All: the walls along that tile's edges).
 	local wall = self:wallUnderMouse()
 	if wall then
 		self.area:hide()
 		self:showWalls({ wall })
 		return
 	end
-	self:showWalls({})
 	local tx, tz = Pointer.hoverTile(self.mouse)
-	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
-	if tile then
-		local cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = tile.x, minZ = tile.z, maxX = tile.x, maxZ = tile.z })
+	if tx and tz then
+		local cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = tx, minZ = tz, maxX = tx, maxZ = tz })
 		self.area:showBox(cx, cy, cz, sx, sy, sz)
+		self:showWalls(self.eraser:rectTargets(tx, tz, tx, tz))
 	else
 		self.area:hide()
+		self:showWalls({})
 	end
 end
 

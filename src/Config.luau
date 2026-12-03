@@ -58,6 +58,7 @@ Config.PreviewNames = {
 
 -- Erase
 Config.EraseMode = "Rectangle" -- "Rectangle" (drag a box) | "Brush" (EXPERIMENTAL: sweep; kept for later, never tested in Studio)
+Config.EraseFilter = "All" -- starting erase filter: "All" | "Walls" | "Floors" (cycled in the panel); unknown values fall back to "All"
 Config.ErasePreviewColor = { r = 255, g = 70, b = 70 }
 Config.EraseRayLength = 2000 -- how far Erase looks for parts under the mouse
 Config.EraseBrushStep = 6 -- (Brush mode) pixels between extra samples while sweeping, so fast sweeps don't skip pieces

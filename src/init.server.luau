@@ -5,6 +5,8 @@ local Config = require(script.Config)
 local BuildStore = require(script.Studio.BuildStore)
 local EraseBrushTool = require(script.Tools.EraseBrushTool)
 local EraseRectTool = require(script.Tools.EraseRectTool)
+local ErasePlan = require(script.Core.ErasePlan)
+local Eraser = require(script.Studio.Eraser)
 local FloorTool = require(script.Tools.FloorTool)
 local Panel = require(script.UI.Panel)
 local Tool = require(script.Tools.Tool)
@@ -31,6 +33,8 @@ widget.Name = Config.WidgetId
 
 local mouse = plugin:GetMouse()
 local store = BuildStore.new(Walls.parseAlignMode(Config.AlignmentMode))
+-- One Eraser (owner of the erase filter), shared by whichever erase tool is created.
+local eraser = Eraser.new(store, ErasePlan.parseFilter(Config.EraseFilter))
 -- The one tool list, in panel order.
 local toolList: { Tool.Entry } = {
 	{ name = "Floor", tool = Tool.from(FloorTool.new(mouse, store), FloorTool) },
@@ -39,8 +43,8 @@ local toolList: { Tool.Entry } = {
 	{
 		name = "Erase",
 		tool = if Config.EraseMode == "Brush"
-			then Tool.from(EraseBrushTool.new(mouse, store), EraseBrushTool)
-			else Tool.from(EraseRectTool.new(mouse, store), EraseRectTool),
+			then Tool.from(EraseBrushTool.new(mouse, eraser), EraseBrushTool)
+			else Tool.from(EraseRectTool.new(mouse, eraser), EraseRectTool),
 	},
 }
 local tools: { [string]: Tool.Tool } = {}
@@ -77,8 +81,15 @@ end, function()
 	if currentTool then
 		tools[currentTool].onMove()
 	end
+end, function()
+	-- Takes effect at once: the preview refreshes now and a drag in progress erases with the new filter.
+	panel:setEraseFilter(eraser:cycleFilter())
+	if currentTool then
+		tools[currentTool].onMove()
+	end
 end)
 panel:setAlignMode(store.alignMode)
+panel:setEraseFilter(eraser.filter)
 
 -- Duplicate warnings go to the Output window and the panel status line.
 store.onWarning = function(message: string)

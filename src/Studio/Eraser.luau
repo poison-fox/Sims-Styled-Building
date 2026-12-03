@@ -2,6 +2,8 @@
 -- Erasing (Studio-only): finds the erasable pieces (floor tiles / wall segments of our parts) under the mouse,
 -- along a wall line or inside a tile rectangle, and erases them as one undo step. Uses the BuildStore's
 -- folder, sync() and record(); the planning itself is pure (Core/ErasePlan, Walls, TileMerge).
+-- Owns the erase filter (All / Walls only / Floors only): every target it returns, and every erase, only
+-- includes the kinds of piece the filter allows. One Eraser is shared by whichever erase tool is in use.
 
 local Builder = require(script.Parent.Builder)
 local BuildStore = require(script.Parent.BuildStore)
@@ -18,10 +20,17 @@ local HIT_NUDGE = 0.01
 local Eraser = {}
 Eraser.__index = Eraser
 
-export type Eraser = typeof(setmetatable({} :: { store: BuildStore.BuildStore }, Eraser))
+type Fields = { store: BuildStore.BuildStore, filter: ErasePlan.Filter }
+export type Eraser = typeof(setmetatable({} :: Fields, Eraser))
 
-function Eraser.new(store: BuildStore.BuildStore): Eraser
-	return setmetatable({ store = store }, Eraser)
+function Eraser.new(store: BuildStore.BuildStore, filter: ErasePlan.Filter): Eraser
+	return setmetatable({ store = store, filter = filter } :: Fields, Eraser)
+end
+
+-- Move to the next erase filter (All -> Walls -> Floors -> All) and return it.
+function Eraser.cycleFilter(self: Eraser): ErasePlan.Filter
+	self.filter = ErasePlan.nextFilter(self.filter)
+	return self.filter
 end
 
 -- One erasable piece: a single floor tile or a single wall segment of a part (see Builder).
@@ -48,6 +57,7 @@ function Eraser.eraseTarget(self: Eraser, inst: Instance, x: number, z: number):
 end
 
 -- The erasable piece hit by a ray: raycast against Workspace/Build only (previews are never hit).
+-- nil if the filter doesn't allow the piece hit (e.g. a wall in Floors only).
 function Eraser.raycastTarget(self: Eraser, origin: Vector3, direction: Vector3): EraseTarget?
 	self.store:sync()
 	local folder = self.store.folder
@@ -62,15 +72,20 @@ function Eraser.raycastTarget(self: Eraser, origin: Vector3, direction: Vector3)
 		return nil
 	end
 	local p = hit.Position - hit.Normal * HIT_NUDGE
-	return self:eraseTarget(hit.Instance, p.X, p.Z)
+	local target = self:eraseTarget(hit.Instance, p.X, p.Z)
+	if target and not ErasePlan.allows(self.filter, target.kind) then
+		return nil
+	end
+	return target
 end
 
--- Every wall segment that sits on one of the given edges (from any wall part).
+-- Every wall segment that sits on one of the given edges (from any wall part); none if the filter doesn't
+-- allow walls.
 function Eraser.edgeTargets(self: Eraser, edges: { Walls.Edge }): { EraseTarget }
 	self.store:sync()
 	local targets: { EraseTarget } = {}
 	local folder = self.store.folder
-	if not folder then
+	if not folder or not ErasePlan.allows(self.filter, "Wall") then
 		return targets
 	end
 	for _, child in folder:GetChildren() do
@@ -85,7 +100,8 @@ function Eraser.edgeTargets(self: Eraser, edges: { Walls.Edge }): { EraseTarget 
 end
 
 -- Every piece a rectangle erase would remove: floor tiles inside the tile rectangle, and wall segments
--- strictly inside it (walls on its border are kept).
+-- inside it; only the kinds the filter allows. Walls on the rectangle's border go too in All, and are kept in
+-- Walls only.
 function Eraser.rectTargets(self: Eraser, minX: number, minZ: number, maxX: number, maxZ: number): { EraseTarget }
 	self.store:sync()
 	local targets: { EraseTarget } = {}
@@ -94,16 +110,20 @@ function Eraser.rectTargets(self: Eraser, minX: number, minZ: number, maxX: numb
 		return targets
 	end
 	local area = { minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ }
+	local floors, walls = ErasePlan.allows(self.filter, "Floor"), ErasePlan.allows(self.filter, "Wall")
+	local border = self.filter == "All"
 	for _, child in folder:GetChildren() do
 		if child:IsA("BasePart") then
 			local rect = Builder.readFloorRect(child)
 			local run = if rect then nil else Builder.readWallRun(child)
 			if rect then
-				for _, t in TileMerge.tilesInRect(rect, area) do
-					table.insert(targets, Builder.floorTarget(child, rect, t.x, t.z))
+				if floors then
+					for _, t in TileMerge.tilesInRect(rect, area) do
+						table.insert(targets, Builder.floorTarget(child, rect, t.x, t.z))
+					end
 				end
-			elseif run then
-				for _, pos in Walls.positionsInsideRect(run, minX, minZ, maxX, maxZ) do
+			elseif run and walls then
+				for _, pos in Walls.positionsInsideRect(run, minX, minZ, maxX, maxZ, border) do
 					table.insert(targets, Builder.wallTarget(child, run, pos))
 				end
 			end
@@ -114,7 +134,9 @@ end
 
 -- Erase many pieces as one undo step: each affected part is removed and what is left of it rebuilt.
 -- The folder watcher updates the data (removed parts' tiles / edges out, rebuilt parts' back in).
+-- Pieces the filter doesn't allow are dropped first (the filter may have changed mid-drag).
 function Eraser.eraseMany(self: Eraser, targets: { EraseTarget })
+	targets = ErasePlan.filterPieces(targets, self.filter)
 	if #targets == 0 then
 		return
 	end

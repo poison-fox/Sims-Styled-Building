@@ -264,11 +264,28 @@ function Walls.positionsOnEdges(run: Run, edges: { Edge }): { number }
 	return out
 end
 
+-- Does the edge touch the tile rectangle (at least one side of it is a tile of the rectangle)? True for edges
+-- strictly inside and for edges on the rectangle's border.
+function Walls.touchesRect(e: Edge, minX: number, minZ: number, maxX: number, maxZ: number): boolean
+	local nx, nz, px, pz = Walls.edgeTiles(e)
+	return (nx >= minX and nx <= maxX and nz >= minZ and nz <= maxZ)
+		or (px >= minX and px <= maxX and pz >= minZ and pz <= maxZ)
+end
+
 -- Positions (along the run) of the run's edges strictly inside the tile rectangle (see insideRect), in run order.
-function Walls.positionsInsideRect(run: Run, minX: number, minZ: number, maxX: number, maxZ: number): { number }
+-- With includeBorder, edges on the rectangle's border count too (see touchesRect).
+function Walls.positionsInsideRect(
+	run: Run,
+	minX: number,
+	minZ: number,
+	maxX: number,
+	maxZ: number,
+	includeBorder: boolean?
+): { number }
+	local test = if includeBorder then Walls.touchesRect else Walls.insideRect
 	local out: { number } = {}
 	for _, e in Walls.edgesOf(run) do
-		if Walls.insideRect(e, minX, minZ, maxX, maxZ) then
+		if test(e, minX, minZ, maxX, maxZ) then
 			table.insert(out, Walls.posOf(e))
 		end
 	end

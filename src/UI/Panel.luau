@@ -1,8 +1,9 @@
 --!strict
--- Dock panel contents (Studio-only): one toggle button per tool, then the alignment mode toggle,
+-- Dock panel contents (Studio-only): one toggle button per tool, then the alignment and erase-filter toggles,
 -- styled with the Studio theme.
 
 local Config = require(script.Parent.Parent.Config)
+local ErasePlan = require(script.Parent.Parent.Core.ErasePlan)
 local Walls = require(script.Parent.Parent.Core.Walls)
 
 local Panel = {}
@@ -12,6 +13,7 @@ type Fields = {
 	root: Frame,
 	buttons: { [string]: TextButton },
 	alignButton: TextButton,
+	eraseFilterButton: TextButton,
 	status: TextLabel,
 	statusToken: number, -- bumps on every setStatus so an old timer doesn't clear a newer message
 	activeTool: string?,
@@ -23,6 +25,12 @@ local ALIGN_LABELS: { [Walls.AlignMode]: string } = {
 	Centered = "Align: Centered",
 	EdgeAligned = "Align: Outer Edge",
 	InnerEdge = "Align: Inner Edge",
+}
+
+local ERASE_FILTER_LABELS: { [ErasePlan.Filter]: string } = {
+	All = "Erase: All",
+	Walls = "Erase: Walls only",
+	Floors = "Erase: Floors only",
 }
 
 local function themeColor(color: Enum.StudioStyleGuideColor, modifier: Enum.StudioStyleGuideModifier?): Color3
@@ -44,8 +52,14 @@ local function makeButton(name: string, text: string, order: number, parent: Ins
 end
 
 -- toolNames: tool buttons in display order. onTool(toolName) fires when a tool button is clicked;
--- onAlign() fires when the alignment toggle is clicked.
-function Panel.new(widget: DockWidgetPluginGui, toolNames: { string }, onTool: (string) -> (), onAlign: () -> ()): Panel
+-- onAlign() / onEraseFilter() fire when the alignment / erase-filter toggle is clicked.
+function Panel.new(
+	widget: DockWidgetPluginGui,
+	toolNames: { string },
+	onTool: (string) -> (),
+	onAlign: () -> (),
+	onEraseFilter: () -> ()
+): Panel
 	local root = Instance.new("Frame")
 	root.Name = "Root"
 	root.Size = UDim2.fromScale(1, 1)
@@ -73,9 +87,12 @@ function Panel.new(widget: DockWidgetPluginGui, toolNames: { string }, onTool: (
 	local alignButton = makeButton("AlignButton", "", #toolNames + 1, root)
 	alignButton.Activated:Connect(onAlign)
 
+	local eraseFilterButton = makeButton("EraseFilterButton", "", #toolNames + 2, root)
+	eraseFilterButton.Activated:Connect(onEraseFilter)
+
 	local status = Instance.new("TextLabel")
 	status.Name = "Status"
-	status.LayoutOrder = #toolNames + 2
+	status.LayoutOrder = #toolNames + 3
 	status.Size = UDim2.fromScale(1, 0)
 	status.AutomaticSize = Enum.AutomaticSize.Y
 	status.BackgroundTransparency = 1
@@ -93,6 +110,7 @@ function Panel.new(widget: DockWidgetPluginGui, toolNames: { string }, onTool: (
 			root = root,
 			buttons = buttons,
 			alignButton = alignButton,
+			eraseFilterButton = eraseFilterButton,
 			status = status,
 			statusToken = 0,
 			activeTool = nil,
@@ -121,6 +139,7 @@ function Panel.refresh(self: Panel)
 		styleButton(button, name == self.activeTool)
 	end
 	styleButton(self.alignButton, false)
+	styleButton(self.eraseFilterButton, false)
 	self.status.TextColor3 = themeColor(Enum.StudioStyleGuideColor.WarningText)
 end
 
@@ -131,6 +150,10 @@ end
 
 function Panel.setAlignMode(self: Panel, mode: Walls.AlignMode)
 	self.alignButton.Text = ALIGN_LABELS[mode] or mode
+end
+
+function Panel.setEraseFilter(self: Panel, filter: ErasePlan.Filter)
+	self.eraseFilterButton.Text = ERASE_FILTER_LABELS[filter] or filter
 end
 
 -- Show a message in the status line; it clears itself after Config.StatusSeconds.

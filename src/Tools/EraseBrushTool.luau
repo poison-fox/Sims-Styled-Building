@@ -5,12 +5,13 @@
 --   hover:   a red box over just the floor tile / wall segment under the mouse
 --   drag:    every tile / segment the mouse sweeps over is added (red boxes)
 --   release: all of them are erased as one undo step; the rest of each affected part is rebuilt
+-- Honours the erase filter through the shared Eraser. Limitation: it uses the first ray hit, so in
+-- Floors only a wall in front of a floor hides that floor.
 
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
 local Builder = require(script.Parent.Parent.Studio.Builder)
-local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
 local Eraser = require(script.Parent.Parent.Studio.Eraser)
 
 -- Two rays count as the same direction when their unit directions' dot product is above this.
@@ -31,11 +32,11 @@ type Fields = {
 }
 export type EraseBrushTool = typeof(setmetatable({} :: Fields, EraseBrushTool))
 
-function EraseBrushTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): EraseBrushTool
+function EraseBrushTool.new(mouse: PluginMouse, eraser: Eraser.Eraser): EraseBrushTool
 	return setmetatable(
 		{
 			mouse = mouse,
-			eraser = Eraser.new(store),
+			eraser = eraser,
 			previews = Preview.Pool.new(Config.PreviewNames.EraseBrush, Config.ErasePreviewColor),
 			brushing = false,
 			selected = {},

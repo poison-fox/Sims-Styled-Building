@@ -351,6 +351,30 @@ return function(test: (string, () -> ()) -> ())
 		assert(#Walls.positionsInsideRect(border, 0, 0, 2, 2) == 0, "border line kept")
 	end)
 
+	test("positionsInsideRect with includeBorder: inner and border segments, nothing outside", function()
+		-- 3x3 tiles 0..2: lines x = 0 and x = 3 are the borders, x = 4 is outside.
+		local inner: Walls.Run = { axis = "Z", line = 1, from = -1, to = 3, offset = 0 }
+		local p = Walls.positionsInsideRect(inner, 0, 0, 2, 2, true)
+		assert(#p == 3 and p[1] == 0 and p[3] == 2, "inner line: 0..2 (not -1 or 3, which stick out)")
+		local low: Walls.Run = { axis = "Z", line = 0, from = 0, to = 2, offset = 1 }
+		assert(#Walls.positionsInsideRect(low, 0, 0, 2, 2, true) == 3, "border x = 0: all 3")
+		local high: Walls.Run = { axis = "X", line = 3, from = -2, to = 5, offset = 0 }
+		local q = Walls.positionsInsideRect(high, 0, 0, 2, 2, true)
+		assert(#q == 3 and q[1] == 0 and q[3] == 2, "border z = 3: only 0..2")
+		local outside: Walls.Run = { axis = "Z", line = 4, from = 0, to = 2, offset = 0 }
+		assert(#Walls.positionsInsideRect(outside, 0, 0, 2, 2, true) == 0, "outside line: none")
+		assert(#Walls.positionsInsideRect(low, 0, 0, 2, 2, false) == 0, "false: border kept")
+	end)
+
+	test("touchesRect: 1x1 rectangle touches its 4 edges only", function()
+		assert(Walls.touchesRect({ axis = "X", x = 0, z = 0 }, 0, 0, 0, 0), "z = 0 edge")
+		assert(Walls.touchesRect({ axis = "X", x = 0, z = 1 }, 0, 0, 0, 0), "z = 1 edge")
+		assert(Walls.touchesRect({ axis = "Z", x = 0, z = 0 }, 0, 0, 0, 0), "x = 0 edge")
+		assert(Walls.touchesRect({ axis = "Z", x = 1, z = 0 }, 0, 0, 0, 0), "x = 1 edge")
+		assert(not Walls.touchesRect({ axis = "X", x = 1, z = 0 }, 0, 0, 0, 0), "neighbour's edge")
+		assert(not Walls.touchesRect({ axis = "Z", x = 2, z = 0 }, 0, 0, 0, 0), "two lines away")
+	end)
+
 	test("decodeRun: current, step 5 (Side) and step 4 (none) formats", function()
 		local function getter(attrs: { [string]: any }): (string) -> any
 			return function(name: string): any

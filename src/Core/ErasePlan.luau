@@ -3,6 +3,7 @@
 -- affected part what is left of it. No Roblox APIs: a part is any value P (a BasePart in Studio).
 -- Core modules don't require each other, so the "what is left" functions are passed in
 -- (TileMerge.minus and Walls.minus in the plugin).
+-- Also the erase filter (All / Walls only / Floors only): which kinds of piece an erase may remove.
 
 local ErasePlan = {}
 
@@ -16,6 +17,52 @@ export type Piece<P> =
 
 -- One affected part and the parts to build in its place (only floors for a floor, only walls for a wall).
 export type PartPlan<P> = { part: P, floors: { Rect }, walls: { Run } }
+
+-- Erase filter: which kinds of piece an erase may remove.
+export type Filter = "All" | "Walls" | "Floors"
+
+ErasePlan.Filters = { "All", "Walls", "Floors" } :: { Filter }
+
+-- A known filter name passes through; anything else (wrong case, nil, ...) is "All".
+function ErasePlan.parseFilter(s: string?): Filter
+	for _, f in ErasePlan.Filters do
+		if f == s then
+			return f
+		end
+	end
+	return "All"
+end
+
+-- The filter after f in the panel cycle (All -> Walls -> Floors -> All).
+function ErasePlan.nextFilter(f: Filter): Filter
+	for i, m in ErasePlan.Filters do
+		if m == f then
+			return ErasePlan.Filters[i % #ErasePlan.Filters + 1]
+		end
+	end
+	return ErasePlan.Filters[1]
+end
+
+-- Whether the filter lets an erase remove a piece of this kind.
+function ErasePlan.allows(filter: Filter, kind: "Floor" | "Wall"): boolean
+	if filter == "Walls" then
+		return kind == "Wall"
+	elseif filter == "Floors" then
+		return kind == "Floor"
+	end
+	return true
+end
+
+-- The pieces the filter allows, as a new list in the same order (the input is not changed).
+function ErasePlan.filterPieces<P>(pieces: { Piece<P> }, filter: Filter): { Piece<P> }
+	local out: { Piece<P> } = {}
+	for _, p in pieces do
+		if ErasePlan.allows(filter, p.kind) then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
 
 -- Group pieces by part (in order of first appearance) and compute what remains of each part.
 function ErasePlan.plan<P>(
