@@ -6,6 +6,7 @@
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
+local Pointer = require(script.Parent.Parent.Studio.Pointer)
 local Walls = require(script.Parent.Parent.Core.Walls)
 local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
@@ -19,7 +20,7 @@ type Fields = {
 	mouse: PluginMouse,
 	store: BuildStore.BuildStore,
 	marker: Preview.Preview,
-	walls: { Preview.Preview }, -- one preview per run; grows as needed
+	wallPreviews: Preview.PreviewPool, -- one preview per run
 	dragStart: Vertex?,
 	dragEnd: Vertex?,
 }
@@ -30,25 +31,13 @@ function WallTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): WallToo
 		{
 			mouse = mouse,
 			store = store,
-			marker = Preview.new("SimsBuildVertexPreview", Enum.PartType.Ball),
-			walls = {},
+			marker = Preview.new(Config.PreviewNames.Vertex, Enum.PartType.Ball),
+			wallPreviews = Preview.Pool.new(Config.PreviewNames.Wall),
 			dragStart = nil,
 			dragEnd = nil,
 		} :: Fields,
 		WallTool
 	)
-end
-
--- Nearest grid vertex under the mouse on the grid plane, or nil (e.g. pointing at the sky).
-local function hoverVertex(mouse: PluginMouse): Vertex?
-	local g = Config.Grid
-	local o, d = mouse.UnitRay.Origin, mouse.UnitRay.Direction
-	local hx, hz = Grid.rayToPlaneY(o.X, o.Y, o.Z, d.X, d.Y, d.Z, g.originY)
-	if hx == nil or hz == nil then
-		return nil
-	end
-	local vx, vz = Grid.worldToVertex(g, hx, hz)
-	return { x = vx, z = vz }
 end
 
 function WallTool.showMarker(self: WallTool, v: Vertex)
@@ -60,22 +49,16 @@ end
 
 -- Show one preview box per run, hiding any spare previews.
 function WallTool.showRuns(self: WallTool, runs: { Walls.Run })
+	local boxes = {}
 	for i, run in runs do
-		local p = self.walls[i]
-		if not p then
-			p = Preview.new("SimsBuildWallPreview")
-			self.walls[i] = p
-		end
-		local cx, cy, cz, sx, sy, sz = Builder.wallBox(run)
-		p:showBox(cx, cy, cz, sx, sy, sz)
+		boxes[i] = Preview.box(Builder.wallBox(run))
 	end
-	for i = #runs + 1, #self.walls do
-		self.walls[i]:hide()
-	end
+	self.wallPreviews:show(boxes)
 end
 
 function WallTool.onMove(self: WallTool)
-	local v = hoverVertex(self.mouse)
+	local vx, vz = Pointer.hoverVertex(self.mouse)
+	local v: Vertex? = if vx and vz then { x = vx, z = vz } else nil
 	local start = self.dragStart
 	if not start then
 		self:showRuns({})
@@ -101,7 +84,8 @@ function WallTool.onMove(self: WallTool)
 end
 
 function WallTool.onDown(self: WallTool)
-	local v = hoverVertex(self.mouse)
+	local vx, vz = Pointer.hoverVertex(self.mouse)
+	local v: Vertex? = if vx and vz then { x = vx, z = vz } else nil
 	if not v then
 		return
 	end
@@ -128,9 +112,7 @@ end
 
 function WallTool.destroy(self: WallTool)
 	self.marker:destroy()
-	for _, p in self.walls do
-		p:destroy()
-	end
+	self.wallPreviews:destroy()
 end
 
 return WallTool

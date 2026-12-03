@@ -11,9 +11,11 @@
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
+local Pointer = require(script.Parent.Parent.Studio.Pointer)
 local Walls = require(script.Parent.Parent.Core.Walls)
 local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
+local Eraser = require(script.Parent.Parent.Studio.Eraser)
 
 type WallDrag = { axis: Walls.Axis, line: number, from: number, to: number }
 
@@ -22,9 +24,9 @@ EraseRectTool.__index = EraseRectTool
 
 type Fields = {
 	mouse: PluginMouse,
-	store: BuildStore.BuildStore,
+	eraser: Eraser.Eraser,
 	area: Preview.Preview, -- the rectangle / hovered tile (floor height)
-	walls: { Preview.Preview }, -- pool: one per wall segment that will be erased
+	wallPreviews: Preview.PreviewPool, -- one per wall segment that will be erased
 	dragStart: Grid.Tile?, -- rectangle drag
 	dragEnd: Grid.Tile?,
 	wallDrag: WallDrag?, -- wall line drag
@@ -35,9 +37,9 @@ function EraseRectTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): Er
 	return setmetatable(
 		{
 			mouse = mouse,
-			store = store,
-			area = Preview.new("SimsBuildEraseArea", nil, Config.ErasePreviewColor),
-			walls = {},
+			eraser = Eraser.new(store),
+			area = Preview.new(Config.PreviewNames.EraseArea, nil, Config.ErasePreviewColor),
+			wallPreviews = Preview.Pool.new(Config.PreviewNames.EraseWall, Config.ErasePreviewColor),
 			dragStart = nil,
 			dragEnd = nil,
 			wallDrag = nil,
@@ -46,62 +48,41 @@ function EraseRectTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): Er
 	)
 end
 
--- Where the mouse ray meets the grid plane, or nil (e.g. pointing at the sky).
-local function planeHit(mouse: PluginMouse): (number?, number?)
-	local g = Config.Grid
-	local o, d = mouse.UnitRay.Origin, mouse.UnitRay.Direction
-	return Grid.rayToPlaneY(o.X, o.Y, o.Z, d.X, d.Y, d.Z, g.originY)
-end
-
-local function hoverTile(mouse: PluginMouse): Grid.Tile?
-	local hx, hz = planeHit(mouse)
-	if hx == nil or hz == nil then
-		return nil
-	end
-	local tx, tz = Grid.worldToTile(Config.Grid, hx, hz)
-	return { x = tx, z = tz }
-end
-
 -- The wall segment under the mouse (raycast against Workspace/Build), or nil if it isn't a wall.
-function EraseRectTool.wallUnderMouse(self: EraseRectTool): BuildStore.EraseTarget?
+function EraseRectTool.wallUnderMouse(self: EraseRectTool): Builder.WallTarget?
 	local ray = self.mouse.UnitRay
-	local t = self.store:raycastTarget(ray.Origin, ray.Direction)
-	if t and t.run then
+	local t = self.eraser:raycastTarget(ray.Origin, ray.Direction)
+	if t and t.kind == "Wall" then
 		return t
 	end
 	return nil
 end
 
 -- Show a red box over each wall segment, hiding spare previews.
-function EraseRectTool.showWalls(self: EraseRectTool, targets: { BuildStore.EraseTarget })
-	local n = 0
+function EraseRectTool.showWalls(self: EraseRectTool, targets: { Eraser.EraseTarget })
+	local boxes = {}
 	for _, t in targets do
-		if t.run then
-			n += 1
-			local p = self.walls[n]
-			if not p then
-				p = Preview.new("SimsBuildEraseWall", nil, Config.ErasePreviewColor)
-				self.walls[n] = p
-			end
-			local cx, cy, cz, sx, sy, sz = Builder.wallBox(Walls.segment(t.run, t.pos))
-			p:showBox(cx, cy, cz, sx, sy, sz)
+		if t.kind == "Wall" then
+			table.insert(boxes, Preview.box(Builder.targetBox(t)))
 		end
 	end
-	for i = n + 1, #self.walls do
-		self.walls[i]:hide()
-	end
+	self.wallPreviews:show(boxes)
 end
 
 -- Wall segments a wall line drag would erase.
-function EraseRectTool.wallDragTargets(self: EraseRectTool, drag: WallDrag): { BuildStore.EraseTarget }
-	return self.store:edgeTargets(Walls.lineEdges(drag.axis, drag.line, drag.from, drag.to))
+function EraseRectTool.wallDragTargets(self: EraseRectTool, drag: WallDrag): { Eraser.EraseTarget }
+	-- The dragged stretch of the line, pressed segment to current one, in either order.
+	local from, to = math.min(drag.from, drag.to), math.max(drag.from, drag.to)
+	return self.eraser:edgeTargets(
+		Walls.edgesOf({ axis = drag.axis, line = drag.line, from = from, to = to, offset = 0 })
+	)
 end
 
 function EraseRectTool.onMove(self: EraseRectTool)
 	-- Wall line drag: follow the mouse along the pressed wall's line.
 	local wd = self.wallDrag
 	if wd then
-		local hx, hz = planeHit(self.mouse)
+		local hx, hz = Pointer.planeHit(self.mouse)
 		if hx and hz then
 			wd.to = Walls.posAlong(Config.Grid, wd.axis, hx, hz)
 		end
@@ -112,7 +93,8 @@ function EraseRectTool.onMove(self: EraseRectTool)
 
 	-- Rectangle drag.
 	if self.dragStart then
-		local tile = hoverTile(self.mouse)
+		local tx, tz = Pointer.hoverTile(self.mouse)
+		local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 		if tile then
 			self.dragEnd = tile
 		end
@@ -120,7 +102,7 @@ function EraseRectTool.onMove(self: EraseRectTool)
 		local minX, minZ, maxX, maxZ = Grid.rectBounds(a.x, a.z, b.x, b.z)
 		local cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ })
 		self.area:showBox(cx, cy, cz, sx, sy, sz)
-		self:showWalls(self.store:rectTargets(minX, minZ, maxX, maxZ))
+		self:showWalls(self.eraser:rectTargets(minX, minZ, maxX, maxZ))
 		return
 	end
 
@@ -132,7 +114,8 @@ function EraseRectTool.onMove(self: EraseRectTool)
 		return
 	end
 	self:showWalls({})
-	local tile = hoverTile(self.mouse)
+	local tx, tz = Pointer.hoverTile(self.mouse)
+	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 	if tile then
 		local cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = tile.x, minZ = tile.z, maxX = tile.x, maxZ = tile.z })
 		self.area:showBox(cx, cy, cz, sx, sy, sz)
@@ -143,12 +126,13 @@ end
 
 function EraseRectTool.onDown(self: EraseRectTool)
 	local wall = self:wallUnderMouse()
-	if wall and wall.run then
+	if wall then
 		self.wallDrag = { axis = wall.run.axis, line = wall.run.line, from = wall.pos, to = wall.pos }
 		self:onMove()
 		return
 	end
-	local tile = hoverTile(self.mouse)
+	local tx, tz = Pointer.hoverTile(self.mouse)
+	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 	if not tile then
 		return
 	end
@@ -162,10 +146,10 @@ function EraseRectTool.onUp(self: EraseRectTool)
 	local a, b = self.dragStart, self.dragEnd
 	self.wallDrag, self.dragStart, self.dragEnd = nil, nil, nil
 	if wd then
-		self.store:eraseMany(self:wallDragTargets(wd))
+		self.eraser:eraseMany(self:wallDragTargets(wd))
 	elseif a and b then
 		local minX, minZ, maxX, maxZ = Grid.rectBounds(a.x, a.z, b.x, b.z)
-		self.store:eraseMany(self.store:rectTargets(minX, minZ, maxX, maxZ))
+		self.eraser:eraseMany(self.eraser:rectTargets(minX, minZ, maxX, maxZ))
 	end
 	self:onMove()
 end
@@ -179,9 +163,7 @@ end
 
 function EraseRectTool.destroy(self: EraseRectTool)
 	self.area:destroy()
-	for _, p in self.walls do
-		p:destroy()
-	end
+	self.wallPreviews:destroy()
 end
 
 return EraseRectTool

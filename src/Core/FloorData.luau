@@ -6,6 +6,7 @@ export type FloorData = { tiles: { [string]: Tile } }
 
 local FloorData = {}
 
+-- Must match TileMerge.key (tests/CoreCopiesSpec checks it).
 function FloorData.key(x: number, z: number): string
 	return string.format("%d,%d", x, z)
 end
@@ -14,6 +15,7 @@ function FloorData.new(): FloorData
 	return { tiles = {} }
 end
 
+-- test helper (used only by tests/)
 function FloorData.fromTiles(list: { Tile }): FloorData
 	local data = FloorData.new()
 	for _, t in list do
@@ -46,6 +48,7 @@ function FloorData.remove(data: FloorData, x: number, z: number): boolean
 	return true
 end
 
+-- test helper (used only by tests/)
 function FloorData.count(data: FloorData): number
 	local n = 0
 	for _ in data.tiles do

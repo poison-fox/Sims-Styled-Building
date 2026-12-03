@@ -7,17 +7,9 @@ local EraseBrushTool = require(script.Tools.EraseBrushTool)
 local EraseRectTool = require(script.Tools.EraseRectTool)
 local FloorTool = require(script.Tools.FloorTool)
 local Panel = require(script.UI.Panel)
+local Tool = require(script.Tools.Tool)
 local WallTool = require(script.Tools.WallTool)
 local Walls = require(script.Core.Walls)
-
--- Every tool has the same mouse / lifecycle methods.
-type Tool = {
-	onMove: (self: any) -> (),
-	onDown: (self: any) -> (),
-	onUp: (self: any) -> (),
-	deactivate: (self: any) -> (),
-	destroy: (self: any) -> (),
-}
 
 local toolbar = plugin:CreateToolbar(Config.ToolbarName)
 local button = toolbar:CreateButton(Config.ButtonId, Config.ButtonTooltip, Config.ButtonIcon, Config.ButtonText)
@@ -38,51 +30,55 @@ widget.Title = Config.WidgetTitle
 widget.Name = Config.WidgetId
 
 local mouse = plugin:GetMouse()
-local alignMode: Walls.AlignMode = "Centered"
-for _, m in Walls.AlignModes do
-	if m == Config.AlignmentMode then
-		alignMode = m
-	end
-end
-local store = BuildStore.new(alignMode)
-local tools: { [string]: Tool } = {
-	Floor = FloorTool.new(mouse, store) :: any,
-	Wall = WallTool.new(mouse, store) :: any,
+local store = BuildStore.new(Walls.parseAlignMode(Config.AlignmentMode))
+-- The one tool list, in panel order.
+local toolList: { Tool.Entry } = {
+	{ name = "Floor", tool = Tool.from(FloorTool.new(mouse, store), FloorTool) },
+	{ name = "Wall", tool = Tool.from(WallTool.new(mouse, store), WallTool) },
 	-- Config.EraseMode picks the erase style ("Rectangle" default; "Brush" kept for later, untested in Studio).
-	Erase = (
-			if Config.EraseMode == "Brush" then EraseBrushTool.new(mouse, store) else EraseRectTool.new(mouse, store)
-		) :: any,
+	{
+		name = "Erase",
+		tool = if Config.EraseMode == "Brush"
+			then Tool.from(EraseBrushTool.new(mouse, store), EraseBrushTool)
+			else Tool.from(EraseRectTool.new(mouse, store), EraseRectTool),
+	},
 }
+local tools: { [string]: Tool.Tool } = {}
+local toolNames: { string } = {}
+for _, entry in toolList do
+	tools[entry.name] = entry.tool
+	table.insert(toolNames, entry.name)
+end
 local currentTool: string? = nil
 
 local panel: Panel.Panel
 
 local function setTool(name: string?)
-	if currentTool then
-		tools[currentTool]:deactivate()
+	local previous = currentTool
+	if previous then
+		tools[previous].deactivate()
 	end
 	currentTool = name
 	panel:setActiveTool(name)
 	if name then
 		plugin:Activate(true)
-		tools[name]:onMove()
-	else
+		tools[name].onMove()
+	elseif previous then
+		-- Only give the mouse back if one of our tools had it.
 		plugin:Deactivate()
 	end
 end
 
-panel = Panel.new(widget, { "Floor", "Wall", "Erase" }, function(name)
+panel = Panel.new(widget, toolNames, function(name)
 	setTool(if currentTool == name then nil else name)
 end, function()
 	-- Affects new walls only; existing walls keep their alignment.
-	alignMode = Walls.nextAlignMode(alignMode)
-	store:setAlignMode(alignMode)
-	panel:setAlignMode(alignMode)
+	panel:setAlignMode(store:cycleAlignMode())
 	if currentTool then
-		tools[currentTool]:onMove()
+		tools[currentTool].onMove()
 	end
 end)
-panel:setAlignMode(alignMode)
+panel:setAlignMode(store.alignMode)
 
 -- Duplicate warnings go to the Output window and the panel status line.
 store.onWarning = function(message: string)
@@ -103,32 +99,32 @@ end)
 
 mouse.Move:Connect(function()
 	if currentTool then
-		tools[currentTool]:onMove()
+		tools[currentTool].onMove()
 	end
 end)
 mouse.Button1Down:Connect(function()
 	if currentTool then
-		tools[currentTool]:onDown()
+		tools[currentTool].onDown()
 	end
 end)
 mouse.Button1Up:Connect(function()
 	if currentTool then
-		tools[currentTool]:onUp()
+		tools[currentTool].onUp()
 	end
 end)
 
 -- Another plugin or Studio tool took over the mouse: switch our tool off (panel stays open).
 plugin.Deactivation:Connect(function()
 	if currentTool then
-		tools[currentTool]:deactivate()
+		tools[currentTool].deactivate()
 		currentTool = nil
 		panel:setActiveTool(nil)
 	end
 end)
 
 plugin.Unloading:Connect(function()
-	for _, tool in tools do
-		tool:destroy()
+	for _, entry in toolList do
+		entry.tool.destroy()
 	end
 	store:destroy()
 	panel:destroy()

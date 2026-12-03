@@ -8,6 +8,7 @@ export type WallData = { edges: { [string]: Edge } }
 
 local WallData = {}
 
+-- Must match Walls.edgeKey (tests/CoreCopiesSpec checks it).
 function WallData.key(e: Edge): string
 	return string.format("%s:%d,%d", e.axis, e.x, e.z)
 end
@@ -16,6 +17,7 @@ function WallData.new(): WallData
 	return { edges = {} }
 end
 
+-- test helper (used only by tests/)
 function WallData.fromEdges(list: { Edge }): WallData
 	local data = WallData.new()
 	for _, e in list do
@@ -24,6 +26,7 @@ function WallData.fromEdges(list: { Edge }): WallData
 	return data
 end
 
+-- test helper (used only by tests/)
 function WallData.has(data: WallData, e: Edge): boolean
 	return data.edges[WallData.key(e)] ~= nil
 end
@@ -48,6 +51,7 @@ function WallData.remove(data: WallData, e: Edge): boolean
 	return true
 end
 
+-- test helper (used only by tests/)
 function WallData.count(data: WallData): number
 	local n = 0
 	for _ in data.edges do

@@ -38,7 +38,7 @@ Config.WallThickness = 0.5
 Config.WallBaseOffset = 0 -- wall bottom = Grid.originY + this (0 = stands on the grid plane, through the floor)
 Config.WallColor = { r = 234, g = 230, b = 222 }
 Config.WallMaterial = "SmoothPlastic"
-Config.AlignmentMode = "Centered" -- starting mode: "Centered" | "EdgeAligned" (outer) | "InnerEdge" (cycled in the panel)
+Config.AlignmentMode = "Centered" -- starting mode: "Centered" | "EdgeAligned" (outer) | "InnerEdge" (cycled in the panel); unknown values fall back to "Centered"
 
 -- Preview
 Config.VertexMarkerSize = 0.8
@@ -46,15 +46,26 @@ Config.PreviewColor = { r = 80, g = 170, b = 255 }
 Config.PreviewMaterial = "SmoothPlastic"
 Config.PreviewTransparency = 0.6
 Config.PreviewInflate = 0.05 -- extra size so the preview doesn't z-fight with placed parts
+-- Names of the preview parts (under the camera, never saved), so they are easy to spot in Explorer.
+Config.PreviewNames = {
+	Floor = "SimsBuildFloorPreview",
+	Vertex = "SimsBuildVertexPreview",
+	Wall = "SimsBuildWallPreview",
+	EraseArea = "SimsBuildEraseArea",
+	EraseWall = "SimsBuildEraseWall",
+	EraseBrush = "SimsBuildErasePreview",
+}
 
 -- Erase
-Config.EraseMode = "Rectangle" -- "Rectangle" (drag a box) | "Brush" (sweep; kept for later, untested in Studio)
+Config.EraseMode = "Rectangle" -- "Rectangle" (drag a box) | "Brush" (EXPERIMENTAL: sweep; kept for later, never tested in Studio)
 Config.ErasePreviewColor = { r = 255, g = 70, b = 70 }
 Config.EraseRayLength = 2000 -- how far Erase looks for parts under the mouse
 Config.EraseBrushStep = 6 -- (Brush mode) pixels between extra samples while sweeping, so fast sweeps don't skip pieces
 
 -- Panel
 Config.PanelButtonHeight = 32
+Config.PanelTextSize = 16 -- tool and align buttons
+Config.PanelStatusTextSize = 14 -- warning status line
 Config.PanelPadding = 8
 Config.StatusSeconds = 4 -- how long a warning stays in the panel status line
 

@@ -25,9 +25,11 @@ local Walls = {}
 -- Order the panel toggle cycles through.
 Walls.AlignModes = { "Centered", "EdgeAligned", "InnerEdge" } :: { AlignMode }
 
+-- Edge key; must match WallData.key (Core modules don't require each other; tests/CoreCopiesSpec checks it).
 local function edgeKey(e: Edge): string
 	return string.format("%s:%d,%d", e.axis, e.x, e.z)
 end
+Walls.edgeKey = edgeKey
 
 -- Snap a drag end vertex so the wall is axis-aligned with the start (longer axis wins; ties -> X).
 function Walls.snapEnd(ax: number, az: number, bx: number, bz: number): (number, number)
@@ -90,6 +92,16 @@ function Walls.offsetFor(mode: AlignMode, hasFloor: (number, number) -> boolean)
 	end
 end
 
+-- An align mode from a config string; unknown values (typos, nil) fall back to "Centered".
+function Walls.parseAlignMode(s: string?): AlignMode
+	for _, m in Walls.AlignModes do
+		if m == s then
+			return m
+		end
+	end
+	return "Centered"
+end
+
 -- The mode after `mode` in the panel toggle cycle.
 function Walls.nextAlignMode(mode: AlignMode): AlignMode
 	for i, m in Walls.AlignModes do
@@ -104,7 +116,8 @@ local function lineOf(e: Edge): number
 	return if e.axis == "X" then e.z else e.x
 end
 
-local function posOf(e: Edge): number
+-- Position of an edge along its own axis (x for an X edge, z for a Z edge).
+function Walls.posOf(e: Edge): number
 	return if e.axis == "X" then e.x else e.z
 end
 
@@ -127,13 +140,13 @@ function Walls.runs(edges: { Edge }, offsetOf: ((Edge) -> number)?): { Run }
 		if lineOf(a) ~= lineOf(b) then
 			return lineOf(a) < lineOf(b)
 		end
-		return posOf(a) < posOf(b)
+		return Walls.posOf(a) < Walls.posOf(b)
 	end)
 
 	local runs: { Run } = {}
 	local current: Run? = nil
 	for _, e in unique do
-		local line, pos = lineOf(e), posOf(e)
+		local line, pos = lineOf(e), Walls.posOf(e)
 		local offset = if offsetOf then offsetOf(e) else 0
 		if
 			current
@@ -178,7 +191,7 @@ function Walls.insideRect(e: Edge, minX: number, minZ: number, maxX: number, max
 		and pz <= maxZ
 end
 
--- Edge position along an axis under world point (x, z): which 4-stud segment of a line on that axis it is over.
+-- Edge position along an axis under world point (x, z): which one-tile (grid.tileSize) segment of a line on that axis it is over.
 function Walls.posAlong(grid: GridSpec, axis: Axis, x: number, z: number): number
 	local s = grid.tileSize
 	return if axis == "X" then math.floor((x - grid.originX) / s) else math.floor((z - grid.originZ) / s)
@@ -187,19 +200,6 @@ end
 -- Edge position in a run under world point (x, z): the segment along the run's axis, clamped to the run.
 function Walls.posAt(grid: GridSpec, run: Run, x: number, z: number): number
 	return math.clamp(Walls.posAlong(grid, run.axis, x, z), run.from, run.to)
-end
-
--- Edges on one wall line (axis + line) between positions a and b inclusive, in either order.
-function Walls.lineEdges(axis: Axis, line: number, a: number, b: number): { Edge }
-	local edges: { Edge } = {}
-	for p = math.min(a, b), math.max(a, b) do
-		if axis == "X" then
-			table.insert(edges, { axis = "X", x = p, z = line })
-		else
-			table.insert(edges, { axis = "Z", x = line, z = p })
-		end
-	end
-	return edges
 end
 
 -- A one-edge run at position pos, with the same axis, line and offset as run.
@@ -228,11 +228,6 @@ function Walls.minus(run: Run, positions: { number }): { Run }
 	return out
 end
 
--- What is left of a run after removing the edge at pos: 0, 1 or 2 runs.
-function Walls.splitRun(run: Run, pos: number): { Run }
-	return Walls.minus(run, { pos })
-end
-
 -- Wall box for a run: center (cx, cy, cz) and size (sx, sy, sz).
 -- offset 0 straddles the edge line; offset +1 / -1 shifts the wall half its thickness along the
 -- positive / negative perpendicular axis, so one face is flush with the edge line.
@@ -252,6 +247,57 @@ function Walls.box(
 		return grid.originX + mid, cy, grid.originZ + run.line * s + shift, length, height, thickness
 	end
 	return grid.originX + run.line * s + shift, cy, grid.originZ + mid, thickness, height, length
+end
+
+-- Positions (along the run) of the run's edges that are in the given edge list, in run order.
+function Walls.positionsOnEdges(run: Run, edges: { Edge }): { number }
+	local wanted: { [string]: boolean } = {}
+	for _, e in edges do
+		wanted[edgeKey(e)] = true
+	end
+	local out: { number } = {}
+	for _, e in Walls.edgesOf(run) do
+		if wanted[edgeKey(e)] then
+			table.insert(out, Walls.posOf(e))
+		end
+	end
+	return out
+end
+
+-- Positions (along the run) of the run's edges strictly inside the tile rectangle (see insideRect), in run order.
+function Walls.positionsInsideRect(run: Run, minX: number, minZ: number, maxX: number, maxZ: number): { number }
+	local out: { number } = {}
+	for _, e in Walls.edgesOf(run) do
+		if Walls.insideRect(e, minX, minZ, maxX, maxZ) then
+			table.insert(out, Walls.posOf(e))
+		end
+	end
+	return out
+end
+
+-- Edge run stored in a wall part's attributes, read through get(name), or nil if it isn't one of our walls.
+-- Attribute names and the Kind value "Wall" match ATTR / KIND_WALL in Studio/Builder (Core can't require it).
+-- Current walls store Offset (0 centered, +1 / -1 shift direction).
+function Walls.decodeRun(get: (string) -> any): Run?
+	if get("Kind") ~= "Wall" then
+		return nil
+	end
+	local axis = get("Axis")
+	local line, from, to = get("Line"), get("From"), get("To")
+	if (axis ~= "X" and axis ~= "Z") or type(line) ~= "number" or type(from) ~= "number" or type(to) ~= "number" then
+		return nil
+	end
+	local offset = get("Offset")
+	if offset == nil then
+		-- Walls from older pre-release builds: some stored Side (floor side) and were always outer-edge aligned
+		-- (offset = -Side); the oldest have neither attribute (centered).
+		local side = get("Side")
+		offset = if type(side) == "number" then -side else 0
+	end
+	if offset ~= 1 and offset ~= -1 then
+		offset = 0
+	end
+	return { axis = axis :: Axis, line = line, from = from, to = to, offset = offset :: number }
 end
 
 return Walls

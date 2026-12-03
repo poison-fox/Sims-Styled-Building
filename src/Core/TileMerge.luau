@@ -9,9 +9,11 @@ export type Rect = { minX: number, minZ: number, maxX: number, maxZ: number }
 
 local TileMerge = {}
 
+-- Tile key; must match FloorData.key (Core modules don't require each other; tests/CoreCopiesSpec checks it).
 local function key(x: number, z: number): string
 	return string.format("%d,%d", x, z)
 end
+TileMerge.key = key
 
 function TileMerge.rects(tiles: { Tile }): { Rect }
 	local present: { [string]: boolean } = {}
@@ -110,9 +112,10 @@ function TileMerge.minus(rect: Rect, removed: { Tile }): { Rect }
 	return TileMerge.rects(rest)
 end
 
--- What is left of a rect after removing one tile.
-function TileMerge.without(rect: Rect, tx: number, tz: number): { Rect }
-	return TileMerge.minus(rect, { { x = tx, z = tz } })
+-- Tiles of rect that lie inside area (empty if they don't overlap).
+function TileMerge.tilesInRect(rect: Rect, area: Rect): { Tile }
+	local overlap = TileMerge.intersect(rect, area)
+	return if overlap then TileMerge.tilesOf(overlap) else {}
 end
 
 return TileMerge

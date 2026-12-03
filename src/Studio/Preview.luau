@@ -45,4 +45,51 @@ function Preview.destroy(self: Preview)
 	self.part:Destroy()
 end
 
+-- A box to show: center (cx, cy, cz) and size (sx, sy, sz). Preview.box(Builder.wallBox(run)) builds one.
+export type Box = { cx: number, cy: number, cz: number, sx: number, sy: number, sz: number }
+
+function Preview.box(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number): Box
+	return { cx = cx, cy = cy, cz = cz, sx = sx, sy = sy, sz = sz }
+end
+
+-- A growing pool of same-looking previews: show(boxes) shows one preview per box and hides the rest.
+local PreviewPool = {}
+PreviewPool.__index = PreviewPool
+
+export type PreviewPool = typeof(setmetatable(
+	{} :: { name: string, color: { r: number, g: number, b: number }?, previews: { Preview } },
+	PreviewPool
+))
+
+function PreviewPool.new(name: string, color: { r: number, g: number, b: number }?): PreviewPool
+	return setmetatable({ name = name, color = color, previews = {} }, PreviewPool)
+end
+
+function PreviewPool.show(self: PreviewPool, boxes: { Box })
+	for i, b in boxes do
+		local p = self.previews[i]
+		if not p then
+			p = Preview.new(self.name, nil, self.color)
+			self.previews[i] = p
+		end
+		p:showBox(b.cx, b.cy, b.cz, b.sx, b.sy, b.sz)
+	end
+	for i = #boxes + 1, #self.previews do
+		self.previews[i]:hide()
+	end
+end
+
+function PreviewPool.hideAll(self: PreviewPool)
+	self:show({})
+end
+
+function PreviewPool.destroy(self: PreviewPool)
+	for _, p in self.previews do
+		p:destroy()
+	end
+	self.previews = {}
+end
+
+Preview.Pool = PreviewPool
+
 return Preview

@@ -4,7 +4,10 @@
 
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
+local TileMerge = require(script.Parent.Parent.Core.TileMerge)
 local Preview = require(script.Parent.Parent.Studio.Preview)
+local Pointer = require(script.Parent.Parent.Studio.Pointer)
+local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
 
 local FloorTool = {}
@@ -24,7 +27,7 @@ function FloorTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): FloorT
 		{
 			mouse = mouse,
 			store = store,
-			preview = Preview.new("SimsBuildFloorPreview"),
+			preview = Preview.new(Config.PreviewNames.Floor),
 			dragStart = nil,
 			dragEnd = nil,
 		} :: Fields,
@@ -32,20 +35,9 @@ function FloorTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): FloorT
 	)
 end
 
--- Tile under the mouse on the grid plane, or nil (e.g. pointing at the sky).
-local function hoverTile(mouse: PluginMouse): Grid.Tile?
-	local g = Config.Grid
-	local o, d = mouse.UnitRay.Origin, mouse.UnitRay.Direction
-	local hx, hz = Grid.rayToPlaneY(o.X, o.Y, o.Z, d.X, d.Y, d.Z, g.originY)
-	if hx == nil or hz == nil then
-		return nil
-	end
-	local tx, tz = Grid.worldToTile(g, hx, hz)
-	return { x = tx, z = tz }
-end
-
 function FloorTool.onMove(self: FloorTool)
-	local tile = hoverTile(self.mouse)
+	local tx, tz = Pointer.hoverTile(self.mouse)
+	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 	if self.dragStart then
 		if tile then
 			self.dragEnd = tile
@@ -58,14 +50,14 @@ function FloorTool.onMove(self: FloorTool)
 	end
 	local a = self.dragStart or tile
 	local minX, minZ, maxX, maxZ = Grid.rectBounds(a.x, a.z, tile.x, tile.z)
-	local g = Config.Grid
-	local cx, cz, sx, sz = Grid.rectWorld(g, minX, minZ, maxX, maxZ)
-	local t = Config.FloorThickness
-	self.preview:showBox(cx, g.originY + t / 2, cz, sx, t, sz)
+	-- Same box as the placed part, so the preview matches it exactly.
+	local cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ })
+	self.preview:showBox(cx, cy, cz, sx, sy, sz)
 end
 
 function FloorTool.onDown(self: FloorTool)
-	local tile = hoverTile(self.mouse)
+	local tx, tz = Pointer.hoverTile(self.mouse)
+	local tile: Grid.Tile? = if tx and tz then { x = tx, z = tz } else nil
 	if not tile then
 		return
 	end
@@ -78,7 +70,8 @@ function FloorTool.onUp(self: FloorTool)
 	local a, b = self.dragStart, self.dragEnd
 	self.dragStart, self.dragEnd = nil, nil
 	if a and b then
-		self.store:placeFloors(Grid.rectTiles(a.x, a.z, b.x, b.z))
+		local minX, minZ, maxX, maxZ = Grid.rectBounds(a.x, a.z, b.x, b.z)
+		self.store:placeFloors(TileMerge.tilesOf({ minX = minX, minZ = minZ, maxX = maxX, maxZ = maxZ }))
 	end
 	self:onMove()
 end

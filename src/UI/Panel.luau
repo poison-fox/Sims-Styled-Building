@@ -3,6 +3,7 @@
 -- styled with the Studio theme.
 
 local Config = require(script.Parent.Parent.Config)
+local Walls = require(script.Parent.Parent.Core.Walls)
 
 local Panel = {}
 Panel.__index = Panel
@@ -18,7 +19,7 @@ type Fields = {
 }
 export type Panel = typeof(setmetatable({} :: Fields, Panel))
 
-local ALIGN_LABELS: { [string]: string } = {
+local ALIGN_LABELS: { [Walls.AlignMode]: string } = {
 	Centered = "Align: Centered",
 	EdgeAligned = "Align: Outer Edge",
 	InnerEdge = "Align: Inner Edge",
@@ -37,7 +38,7 @@ local function makeButton(name: string, text: string, order: number, parent: Ins
 	button.AutoButtonColor = true
 	button.BorderSizePixel = 1
 	button.Font = Enum.Font.SourceSans
-	button.TextSize = 16
+	button.TextSize = Config.PanelTextSize
 	button.Parent = parent
 	return button
 end
@@ -81,7 +82,7 @@ function Panel.new(widget: DockWidgetPluginGui, toolNames: { string }, onTool: (
 	status.TextWrapped = true
 	status.TextXAlignment = Enum.TextXAlignment.Left
 	status.Font = Enum.Font.SourceSans
-	status.TextSize = 14
+	status.TextSize = Config.PanelStatusTextSize
 	status.Text = ""
 	status.Parent = root
 
@@ -128,7 +129,7 @@ function Panel.setActiveTool(self: Panel, name: string?)
 	self:refresh()
 end
 
-function Panel.setAlignMode(self: Panel, mode: string)
+function Panel.setAlignMode(self: Panel, mode: Walls.AlignMode)
 	self.alignButton.Text = ALIGN_LABELS[mode] or mode
 end
 

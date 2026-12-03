@@ -1,5 +1,7 @@
 --!strict
--- Erase tool, brush style (Studio-only; picked with Config.EraseMode = "Brush"; not yet tested in Studio):
+-- EXPERIMENTAL: never tested in Studio. Kept for a later UI toggle between erase styles (see IDEAS.md);
+-- the default and supported erase is EraseRectTool. Only used when Config.EraseMode = "Brush".
+-- Erase tool, brush style (Studio-only):
 --   hover:   a red box over just the floor tile / wall segment under the mouse
 --   drag:    every tile / segment the mouse sweeps over is added (red boxes)
 --   release: all of them are erased as one undo step; the rest of each affected part is rebuilt
@@ -7,19 +9,22 @@
 local Config = require(script.Parent.Parent.Config)
 local Grid = require(script.Parent.Parent.Core.Grid)
 local Preview = require(script.Parent.Parent.Studio.Preview)
-local Walls = require(script.Parent.Parent.Core.Walls)
 local Builder = require(script.Parent.Parent.Studio.Builder)
 local BuildStore = require(script.Parent.Parent.Studio.BuildStore)
+local Eraser = require(script.Parent.Parent.Studio.Eraser)
+
+-- Two rays count as the same direction when their unit directions' dot product is above this.
+local SAME_RAY_DOT = 0.9999
 
 local EraseBrushTool = {}
 EraseBrushTool.__index = EraseBrushTool
 
 type Fields = {
 	mouse: PluginMouse,
-	store: BuildStore.BuildStore,
-	previews: { Preview.Preview }, -- pool: one per shown piece
+	eraser: Eraser.Eraser,
+	previews: Preview.PreviewPool, -- one per shown piece
 	brushing: boolean,
-	selected: { BuildStore.EraseTarget }, -- pieces picked during the current sweep, in order
+	selected: { Eraser.EraseTarget }, -- pieces picked during the current sweep, in order
 	selectedKeys: { [BasePart]: { [string]: boolean } },
 	lastX: number,
 	lastY: number,
@@ -30,8 +35,8 @@ function EraseBrushTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): E
 	return setmetatable(
 		{
 			mouse = mouse,
-			store = store,
-			previews = {},
+			eraser = Eraser.new(store),
+			previews = Preview.Pool.new(Config.PreviewNames.EraseBrush, Config.ErasePreviewColor),
 			brushing = false,
 			selected = {},
 			selectedKeys = {},
@@ -42,16 +47,19 @@ function EraseBrushTool.new(mouse: PluginMouse, store: BuildStore.BuildStore): E
 	)
 end
 
-local function pieceKey(t: BuildStore.EraseTarget): string
-	return if t.rect then string.format("F:%d,%d", t.tx, t.tz) else string.format("W:%d", t.pos)
+local function pieceKey(t: Eraser.EraseTarget): string
+	if t.kind == "Floor" then
+		return string.format("F:%d,%d", t.tx, t.tz)
+	end
+	return string.format("W:%d", t.pos)
 end
 
 -- The erasable piece hit by a ray: raycast against Workspace/Build only.
-function EraseBrushTool.targetForRay(self: EraseBrushTool, origin: Vector3, direction: Vector3): BuildStore.EraseTarget?
-	return self.store:raycastTarget(origin, direction)
+function EraseBrushTool.targetForRay(self: EraseBrushTool, origin: Vector3, direction: Vector3): Eraser.EraseTarget?
+	return self.eraser:raycastTarget(origin, direction)
 end
 
-function EraseBrushTool.targetUnderMouse(self: EraseBrushTool): BuildStore.EraseTarget?
+function EraseBrushTool.targetUnderMouse(self: EraseBrushTool): Eraser.EraseTarget?
 	local ray = self.mouse.UnitRay
 	return self:targetForRay(ray.Origin, ray.Direction)
 end
@@ -62,11 +70,11 @@ function EraseBrushTool.pixelRay(self: EraseBrushTool): ((number, number) -> Ray
 	local camera = workspace.CurrentCamera
 	local actual = self.mouse.UnitRay.Direction
 	local x, y = self.mouse.X, self.mouse.Y
-	if camera:ViewportPointToRay(x, y).Direction:Dot(actual) > 0.9999 then
+	if camera:ViewportPointToRay(x, y).Direction:Dot(actual) > SAME_RAY_DOT then
 		return function(px: number, py: number): Ray
 			return camera:ViewportPointToRay(px, py)
 		end
-	elseif camera:ScreenPointToRay(x, y).Direction:Dot(actual) > 0.9999 then
+	elseif camera:ScreenPointToRay(x, y).Direction:Dot(actual) > SAME_RAY_DOT then
 		return function(px: number, py: number): Ray
 			return camera:ScreenPointToRay(px, py)
 		end
@@ -74,7 +82,7 @@ function EraseBrushTool.pixelRay(self: EraseBrushTool): ((number, number) -> Ray
 	return nil
 end
 
-function EraseBrushTool.add(self: EraseBrushTool, t: BuildStore.EraseTarget?)
+function EraseBrushTool.add(self: EraseBrushTool, t: Eraser.EraseTarget?)
 	if not t then
 		return
 	end
@@ -91,28 +99,12 @@ function EraseBrushTool.add(self: EraseBrushTool, t: BuildStore.EraseTarget?)
 end
 
 -- Show a red box over each piece, hiding spare previews.
-function EraseBrushTool.show(self: EraseBrushTool, pieces: { BuildStore.EraseTarget })
+function EraseBrushTool.show(self: EraseBrushTool, pieces: { Eraser.EraseTarget })
+	local boxes = {}
 	for i, t in pieces do
-		local p = self.previews[i]
-		if not p then
-			p = Preview.new("SimsBuildErasePreview", nil, Config.ErasePreviewColor)
-			self.previews[i] = p
-		end
-		local cx, cy, cz, sx, sy, sz
-		if t.rect then
-			cx, cy, cz, sx, sy, sz = Builder.floorBox({ minX = t.tx, minZ = t.tz, maxX = t.tx, maxZ = t.tz })
-		elseif t.run then
-			cx, cy, cz, sx, sy, sz = Builder.wallBox(Walls.segment(t.run, t.pos))
-		end
-		if cx then
-			p:showBox(cx, cy, cz, sx, sy, sz)
-		else
-			p:hide()
-		end
+		boxes[i] = Preview.box(Builder.targetBox(t))
 	end
-	for i = #pieces + 1, #self.previews do
-		self.previews[i]:hide()
-	end
+	self.previews:show(boxes)
 end
 
 function EraseBrushTool.onMove(self: EraseBrushTool)
@@ -151,7 +143,7 @@ function EraseBrushTool.onUp(self: EraseBrushTool)
 	local pieces = self.selected
 	self.brushing = false
 	self.selected, self.selectedKeys = {}, {}
-	self.store:eraseMany(pieces)
+	self.eraser:eraseMany(pieces)
 	self:onMove()
 end
 
@@ -163,9 +155,7 @@ function EraseBrushTool.deactivate(self: EraseBrushTool)
 end
 
 function EraseBrushTool.destroy(self: EraseBrushTool)
-	for _, p in self.previews do
-		p:destroy()
-	end
+	self.previews:destroy()
 end
 
 return EraseBrushTool
